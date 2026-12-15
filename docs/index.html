@@ -241,8 +241,8 @@
 
 <footer>
   GreenGuard &bull; Built for Buug residents and MENRO.<br>
-  <a href="https://github.com" target="_blank" rel="noopener noreferrer">View on GitHub</a> &bull;
-  <a href="https://github.com/settings/new" target="_blank" rel="noopener noreferrer">Create repository</a>
+  <a href="https://github.com/maikonealega-code/greenguard" target="_blank" rel="noopener noreferrer">View on GitHub</a> &bull;
+  <a href="https://maikonealega-code.github.io/greenguard/" target="_blank" rel="noopener noreferrer">Download page</a>
 </footer>
 
 <script>
@@ -250,6 +250,8 @@
   const btn = document.getElementById('downloadBtn');
   const link = document.getElementById('downloadLink');
   const langs = document.querySelectorAll('.lang-btn');
+  // Fallback APK (last known build) — used if the Expo fetch below fails
+  const FALLBACK_APK = 'https://expo.dev/artifacts/eas/zFIEOBXzejlBVO2fYU6HCg8uFExZnMfvKSshOw8aSKI.apk';
 
   // Try to fetch the latest EAS build APK URL from Expo
   async function fetchApkUrl() {
@@ -268,12 +270,21 @@
         link.href = build.artifacts.build_url;
         link.textContent = 'Direct link to GreenGuard.apk';
       } else {
-        btn.textContent = 'Build in progress&#8230;';
+        // No finished build found — fall back to the last known APK
+        btn.disabled = false;
+        btn.textContent = 'Download GreenGuard APK';
+        btn.onclick = () => { location.href = FALLBACK_APK; };
+        link.style.display = 'inline-block';
+        link.href = FALLBACK_APK;
+        link.textContent = 'Direct link to GreenGuard.apk';
       }
     } catch (e) {
-      btn.textContent = 'Download APK';
+      btn.textContent = 'Download GreenGuard APK';
       btn.disabled = false;
-      btn.onclick = () => alert('APK download link not available yet. Check back soon.');
+      btn.onclick = () => { location.href = FALLBACK_APK; };
+      link.style.display = 'inline-block';
+      link.href = FALLBACK_APK;
+      link.textContent = 'Direct link to GreenGuard.apk';
     }
   }
   fetchApkUrl();
