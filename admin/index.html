@@ -1,0 +1,3706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GreenGuard Admin — MENRO Dashboard</title>
+
+  <!-- Non-AI Humanist Font Pairing: Bricolage Grotesque + Plus Jakarta Sans + IBM Plex Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet Map CSS (Free, No API Key Needed) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <style>
+    * { box-sizing: border-box; }
+
+    :root {
+      /* FinWise Caribbean Emerald, Soft Mint-Ice & Vivid Ocean Blue Palette */
+      --bg: #F1FFF3;
+      --bg-alt: #DFF7E2;
+      --surface-muted: #DFF7E2;
+      --text: #052224;
+      --text-secondary: #2B524E;
+      --card-bg: #FFFFFF;
+      --card-shadow: rgba(5, 34, 36, 0.08);
+      --border: #CBEBD0;
+      --border-strong: #A6DDB1;
+      --input-bg: #F1FFF3;
+      --input-border: #BFE5C6;
+      --muted: #4B6E69;
+      --row-hover: #F5FFF7;
+      --row-border: #E2F5E5;
+      --green: #00D09E;
+      --green-deep: #009B74;
+      --green-dark: #052224;
+      --green-soft: #DFF7E2;
+      --green-border: #ADEAC1;
+      --mint-bar: #00D09E;
+      --sky-blue: #6DB6FE;
+      --ocean-blue: #0068FF;
+      --cream: #052224;
+      --amber: #D97706;
+      --amber-soft: #FEF3C7;
+      --mint: #00A87E;
+      --cyan: #0068FF;
+      --danger: #DC2626;
+      --no-photo-bg: #DFF7E2;
+      --no-photo-text: #4B6E69;
+      --pending-bg: #FEF3C7;
+      --pending-text: #B45309;
+      --progress-bg: #DCEBFF;
+      --progress-text: #0056D6;
+      --resolved-bg: #DFF7E2;
+      --resolved-text: #008262;
+      --soft-shadow: 0 8px 24px rgba(5, 34, 36, 0.06);
+      --soft-shadow-hover: 0 12px 30px rgba(5, 34, 36, 0.11);
+      --bubble-radius: 26px;
+      --pill-radius: 999px;
+      --font-display: 'Bricolage Grotesque', 'Plus Jakarta Sans', system-ui, sans-serif;
+      --font-body: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    body.dark {
+      /* FinWise Deep Cypress & Neon Mint Dark Mode (matches reference left backdrop) */
+      --bg: #052224;
+      --bg-alt: #093030;
+      --surface-muted: #0E3E3E;
+      --text: #F1FFF3;
+      --text-secondary: #A9D6C9;
+      --card-bg: #093030;
+      --card-shadow: rgba(0, 0, 0, 0.45);
+      --border: #164F4A;
+      --border-strong: #1E6A63;
+      --input-bg: #052224;
+      --input-border: #1B5E58;
+      --muted: #8ABEB0;
+      --row-hover: #0D3A3A;
+      --row-border: #124844;
+      --green: #00D09E;
+      --green-deep: #00E0AA;
+      --green-dark: #00B386;
+      --green-soft: #0E3E3E;
+      --green-border: #1C695F;
+      --mint-bar: #00D09E;
+      --cream: #052224;
+      --amber: #F59E0B;
+      --amber-soft: #3D2E12;
+      --no-photo-bg: #0E3E3E;
+      --no-photo-text: #8ABEB0;
+      --pending-bg: #3D2D12;
+      --pending-text: #FBBF24;
+      --progress-bg: #0D2D59;
+      --progress-text: #6DB6FE;
+      --resolved-bg: #0C473C;
+      --resolved-text: #00D09E;
+      --soft-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      --soft-shadow-hover: 0 12px 30px rgba(0, 0, 0, 0.52);
+    }
+
+    body {
+      font-family: var(--font-body);
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      transition: background 0.25s, color 0.25s;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, .brand-name, .num, .ring-pct, .hero-title {
+      font-family: var(--font-display);
+      letter-spacing: -0.02em;
+    }
+
+    button, input, select, textarea { font-family: inherit; }
+
+    .theme-toggle {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(5, 34, 36, 0.08);
+      border-radius: var(--pill-radius);
+      padding: 8px 16px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+      color: #052224;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 3px 10px rgba(5, 34, 36, 0.08);
+      transition: transform 0.15s, background 0.2s;
+    }
+    .theme-toggle:hover { background: #FFFFFF; transform: translateY(-1px); }
+
+    /* Login Bubble Card */
+    #login {
+      max-width: 410px;
+      margin: 84px auto;
+      background: var(--card-bg);
+      padding: 40px 32px 34px;
+      border-radius: 32px;
+      border: 1px solid var(--border);
+      box-shadow: 0 18px 44px var(--card-shadow);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    #login::before {
+      content: "";
+      position: absolute;
+      top: -54px;
+      right: -54px;
+      width: 145px;
+      height: 145px;
+      border-radius: 50%;
+      background: #00D09E;
+      opacity: 0.22;
+      pointer-events: none;
+    }
+    #login .leaf {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 14px;
+      border-radius: 22px;
+      background: #00D09E;
+      color: #052224;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      position: relative;
+      box-shadow: 0 8px 18px rgba(0, 208, 158, 0.28);
+    }
+    #login h2 { margin: 0 0 4px; color: var(--text); font-size: 23px; font-weight: 800; }
+    #login p.sub { color: var(--text-secondary); font-size: 13px; margin: 0 0 24px; }
+    #login input {
+      width: 100%;
+      padding: 13px 16px;
+      margin: 6px 0;
+      border: 1px solid var(--input-border);
+      border-radius: 16px;
+      font-size: 14px;
+      background: var(--input-bg);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    #login input:focus { border-color: #00D09E; box-shadow: 0 0 0 3px rgba(0, 208, 158, 0.22); }
+    .login-pw-wrap {
+      display: flex;
+      align-items: center;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: 16px;
+      margin: 6px 0;
+    }
+    .login-pw-wrap:focus-within {
+      border-color: #00D09E;
+      box-shadow: 0 0 0 3px rgba(0, 208, 158, 0.22);
+    }
+    .login-pw-wrap input {
+      flex: 1;
+      border: none !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      margin: 0 !important;
+    }
+    #login button.submit {
+      width: 100%;
+      background: #00D09E;
+      color: #052224;
+      border: none;
+      padding: 14px;
+      border-radius: var(--pill-radius);
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 14px;
+      box-shadow: 0 8px 20px rgba(0, 208, 158, 0.3);
+      transition: transform 0.15s, background 0.2s;
+    }
+    #login button.submit:hover { transform: translateY(-1px); background: #00B88C; }
+
+    /* Dashboard + FinWise Caribbean Mint Hero Header */
+    #dashboard { display: none; }
+
+    .hero-shell {
+      background: linear-gradient(135deg, #00D09E 0%, #00BD90 100%);
+      color: #052224;
+      position: relative;
+      overflow: visible;
+      padding-bottom: 46px;
+    }
+    body.dark .hero-shell {
+      background: linear-gradient(135deg, #093030 0%, #062527 100%);
+      color: #F1FFF3;
+      border-bottom: 1px solid #164F4A;
+    }
+    .hero-decor { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    .hero-bubble-lg {
+      position: absolute;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.22);
+      top: -85px;
+      right: -35px;
+    }
+    body.dark .hero-bubble-lg { background: rgba(0, 208, 158, 0.09); }
+    .hero-bubble-sm {
+      position: absolute;
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.16);
+      bottom: -30px;
+      right: 170px;
+    }
+    body.dark .hero-bubble-sm { background: rgba(109, 182, 254, 0.08); }
+
+    .topbar {
+      padding: 18px 32px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+      z-index: 20;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .topbar .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .brand-emblem {
+      width: 42px;
+      height: 42px;
+      border-radius: 15px;
+      background: #052224;
+      color: #00D09E;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(5, 34, 36, 0.18);
+    }
+    body.dark .brand-emblem {
+      background: #00D09E;
+      color: #052224;
+    }
+    .brand-sub {
+      font-family: var(--font-body);
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.78;
+      display: block;
+      margin-top: -1px;
+    }
+    .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .topbar button.logout {
+      background: #052224;
+      color: #F1FFF3;
+      border: none;
+      padding: 8px 18px;
+      border-radius: var(--pill-radius);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(5, 34, 36, 0.18);
+      transition: transform 0.15s;
+    }
+    body.dark .topbar button.logout {
+      background: #00D09E;
+      color: #052224;
+    }
+    .topbar button.logout:hover { transform: translateY(-1px); }
+
+    .hero-banner-copy {
+      padding: 6px 32px 8px;
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .hero-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+    .hero-pill {
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(5, 34, 36, 0.08);
+      color: #052224;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: var(--pill-radius);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    body.dark .hero-pill {
+      background: rgba(0, 208, 158, 0.16);
+      border-color: rgba(0, 208, 158, 0.3);
+      color: #F1FFF3;
+    }
+    .hero-title { margin: 0; font-size: 25px; font-weight: 800; }
+    .hero-lead { margin: 2px 0 0; font-size: 13px; font-weight: 600; opacity: 0.84; }
+
+    /* Curved FinWise Soft Mint Content Sheet */
+    .content {
+      background: var(--bg);
+      border-radius: 34px 34px 0 0;
+      margin-top: -26px;
+      position: relative;
+      z-index: 10;
+      padding: 26px 24px 48px;
+      min-height: calc(100vh - 120px);
+    }
+    .content-inner { max-width: 1360px; margin: 0 auto; }
+
+    /* Handcrafted Bento Command Row (FinWise Emerald + Sky Blue Style) */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 980px) {
+      .bento-grid { grid-template-columns: 1fr; }
+    }
+    .bento-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 20px 22px;
+      box-shadow: var(--soft-shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .bento-card.is-emerald-highlight {
+      background: linear-gradient(135deg, #00D09E 0%, #00BE90 100%);
+      border: 1px solid rgba(5, 34, 36, 0.08);
+      color: #052224;
+    }
+    body.dark .bento-card.is-emerald-highlight {
+      background: linear-gradient(135deg, #0C403A 0%, #093030 100%);
+      border-color: #1A6258;
+      color: #F1FFF3;
+    }
+    .bento-card.is-emerald-highlight .bento-title { color: #052224; }
+    body.dark .bento-card.is-emerald-highlight .bento-title { color: #F1FFF3; }
+    .bento-card.is-emerald-highlight .bento-sub { color: rgba(5, 34, 36, 0.78); }
+    body.dark .bento-card.is-emerald-highlight .bento-sub { color: #A9D6C9; }
+    .bento-card.is-emerald-highlight .bento-tag {
+      background: rgba(255, 255, 255, 0.78);
+      color: #052224;
+      border-color: transparent;
+    }
+    body.dark .bento-card.is-emerald-highlight .bento-tag {
+      background: rgba(0, 208, 158, 0.18);
+      color: #00D09E;
+    }
+    .bento-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .bento-title { font-size: 16px; font-weight: 800; color: var(--text); margin: 0; }
+    .bento-sub { font-size: 12px; color: var(--text-secondary); margin-top: 1px; font-weight: 500; }
+    .bento-tag {
+      background: var(--surface-muted);
+      color: #052224;
+      border: 1px solid var(--green-border);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: var(--pill-radius);
+    }
+    body.dark .bento-tag { color: #00D09E; }
+
+    /* FinWise Progress Track + SVG Ring */
+    .finwise-progress-track {
+      height: 24px;
+      background: #F1FFF3;
+      border-radius: 999px;
+      padding: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(5, 34, 36, 0.08);
+    }
+    body.dark .finwise-progress-track { background: #052224; border-color: #164F4A; }
+    .finwise-progress-fill {
+      height: 100%;
+      min-width: 44px;
+      background: #052224;
+      color: #F1FFF3;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 10px;
+      transition: width 0.35s ease;
+    }
+    body.dark .finwise-progress-fill { background: #00D09E; color: #052224; }
+    .finwise-progress-goal {
+      font-size: 11px;
+      font-weight: 700;
+      color: #052224;
+      padding-right: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+    body.dark .finwise-progress-goal { color: #A9D6C9; }
+
+    .ops-body { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+    .ring-widget {
+      position: relative;
+      width: 108px;
+      height: 108px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.32);
+      border-radius: 50%;
+    }
+    body.dark .ring-widget { background: rgba(5, 34, 36, 0.45); }
+    .ring-widget svg { transform: rotate(-90deg); width: 108px; height: 108px; }
+    .ring-center { position: absolute; text-align: center; line-height: 1.1; }
+    .ring-pct { font-size: 21px; font-weight: 800; color: #052224; font-variant-numeric: tabular-nums; }
+    body.dark .ring-pct { color: #F1FFF3; }
+    .ring-lbl { font-size: 10px; font-weight: 800; color: #052224; opacity: 0.78; text-transform: uppercase; letter-spacing: 0.4px; }
+    body.dark .ring-lbl { color: #00D09E; }
+    .ops-pills-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(125px, 1fr));
+      gap: 10px;
+      min-width: 240px;
+    }
+    .stat-card {
+      background: rgba(255, 255, 255, 0.88);
+      border-radius: 18px;
+      padding: 11px 14px;
+      border: 1px solid rgba(5, 34, 36, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: transform 0.16s, background 0.16s, box-shadow 0.16s;
+    }
+    body.dark .stat-card {
+      background: #052224;
+      border-color: #164F4A;
+    }
+    .stat-card:hover { transform: translateY(-2px); background: #FFFFFF; box-shadow: 0 6px 14px rgba(5,34,36,0.12); }
+    body.dark .stat-card:hover { background: #0E3E3E; }
+    .stat-card.is-active-filter {
+      background: #052224;
+      color: #F1FFF3;
+      border-color: #052224;
+    }
+    .stat-card.is-active-filter .num,
+    .stat-card.is-active-filter .label { color: #F1FFF3 !important; }
+    body.dark .stat-card.is-active-filter {
+      background: #00D09E;
+      border-color: #00D09E;
+    }
+    body.dark .stat-card.is-active-filter .num,
+    body.dark .stat-card.is-active-filter .label { color: #052224 !important; }
+    .stat-card .num { font-size: 22px; font-weight: 800; color: var(--text); line-height: 1; font-variant-numeric: tabular-nums; }
+    .stat-card .label { font-size: 11.5px; font-weight: 700; color: var(--text-secondary); margin-top: 3px; }
+    .stat-dot-pill { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; background: #0068FF; }
+    .stat-card.is-pending .stat-dot-pill { background: #D97706; box-shadow: 0 0 0 4px rgba(217,119,6,0.16); }
+    .stat-card.is-progress .stat-dot-pill { background: #0068FF; box-shadow: 0 0 0 4px rgba(0,104,255,0.18); }
+    .stat-card.is-resolved .stat-dot-pill { background: #00A87E; box-shadow: 0 0 0 4px rgba(0,168,126,0.18); }
+
+    /* FinWise Chart Well & Squircle Category Bars */
+    .chart-mint-well {
+      background: var(--surface-muted);
+      border-radius: 22px;
+      padding: 14px 12px 10px;
+      border: 1px solid var(--border);
+    }
+    .pill-bars-row { display: flex; justify-content: space-around; align-items: flex-end; gap: 10px; }
+    .pill-bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      padding: 6px 10px;
+      border-radius: 16px;
+      transition: background 0.15s, transform 0.15s;
+    }
+    .pill-bar-col:hover { background: rgba(255, 255, 255, 0.72); transform: translateY(-2px); }
+    body.dark .pill-bar-col:hover { background: rgba(0, 208, 158, 0.12); }
+    .pill-bar-col.is-active { background: #FFFFFF; box-shadow: 0 4px 12px rgba(5, 34, 36, 0.08); }
+    body.dark .pill-bar-col.is-active { background: #052224; }
+    .pill-bar-count { font-size: 13px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+    .pill-bar-well {
+      width: 34px;
+      height: 76px;
+      border-radius: 14px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: flex-end;
+      padding: 3px;
+      overflow: hidden;
+    }
+    .pill-bar-fill { width: 100%; border-radius: 10px; min-height: 10px; transition: height 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+    .pill-bar-label { font-size: 11px; font-weight: 700; color: var(--text-secondary); }
+    .hotspot-summary-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 9px 14px;
+      font-size: 12px;
+    }
+
+    /* Floating Map Hotspot Callout inside Map */
+    .map-hotspot-card {
+      position: absolute;
+      bottom: 18px;
+      right: 16px;
+      z-index: 950;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 10px 14px;
+      box-shadow: 0 8px 24px rgba(20, 28, 22, 0.16);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      max-width: 310px;
+    }
+    body.dark .map-hotspot-card {
+      background: rgba(22, 33, 27, 0.94);
+    }
+    .hero-wave-svg {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 54px;
+      opacity: 0.14;
+      pointer-events: none;
+    }
+
+    /* Bubble Card Base */
+    .bubble-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--bubble-radius);
+      padding: 20px 22px;
+      box-shadow: var(--soft-shadow);
+      margin-bottom: 20px;
+    }
+    .advisory-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .advisory-title-wrap { display: flex; align-items: center; gap: 12px; }
+    .bubble-icon-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 16px;
+      background: #6DB6FE;
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(0, 104, 255, 0.16);
+    }
+    .btn-pill-soft {
+      background: var(--surface-muted);
+      color: var(--text);
+      border: 1px solid var(--green-border);
+      border-radius: var(--pill-radius);
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .btn-pill-soft:hover { background: #00D09E; color: #052224; border-color: #00D09E; }
+    .adv-input {
+      padding: 11px 14px;
+      border: 1px solid var(--input-border);
+      border-radius: 16px;
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+    .adv-input:focus { border-color: #00D09E; }
+
+    /* Stats Cards Legacy Rule Replaced by Bento Grid */
+    .stats-row { display: block; margin-bottom: 0; }
+
+    /* Filter & Controls */
+    .controls-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .tabs-group {
+      display: inline-flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: var(--surface-muted);
+      padding: 5px;
+      border-radius: var(--pill-radius);
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      background: transparent;
+      color: var(--text-secondary);
+      border: none;
+      border-radius: var(--pill-radius);
+      padding: 8px 20px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .tab-btn.active {
+      background: #00D09E;
+      color: #052224;
+      box-shadow: 0 4px 12px rgba(0, 208, 158, 0.25);
+    }
+
+    .search-filter-box { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .search-input {
+      padding: 9px 16px;
+      border-radius: var(--pill-radius);
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      color: var(--text);
+      font-size: 13px;
+      min-width: 210px;
+      outline: none;
+      box-shadow: 0 2px 6px rgba(5, 34, 36, 0.03);
+    }
+    .search-input:focus { border-color: #00D09E; }
+
+    /* Date & Calendar Bubble Toolbar */
+    .calendar-bar {
+      background: var(--card-bg);
+      border-radius: 24px;
+      padding: 14px 18px;
+      border: 1px solid var(--border);
+      box-shadow: var(--soft-shadow);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .calendar-presets { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .cal-btn {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 14px;
+      border-radius: var(--pill-radius);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .cal-btn:hover { border-color: #00D09E; }
+    .cal-btn.active { background: #00D09E; color: #052224; border-color: #00D09E; font-weight: 800; }
+    .calendar-inputs { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .cal-label { font-size: 12px; color: var(--muted); font-weight: 600; display: flex; align-items: center; gap: 5px; }
+    .cal-input {
+      padding: 6px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--input-border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 12px;
+      outline: none;
+    }
+    .cal-reset-btn {
+      background: none;
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: var(--pill-radius);
+      font-size: 12px;
+      cursor: pointer;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .cal-reset-btn:hover { color: var(--danger); border-color: var(--danger); }
+    .btn-export-csv {
+      background: #0068FF;
+      color: #fff;
+      border: none;
+      padding: 7px 16px;
+      border-radius: var(--pill-radius);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(0, 104, 255, 0.24);
+      transition: background 0.2s, transform 0.15s;
+    }
+    .btn-export-csv:hover { background: #0054D1; transform: translateY(-1px); }
+
+    /* History Granularity Buttons */
+    .grain-btn {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 13px;
+      border-radius: var(--pill-radius);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .grain-btn:hover { border-color: #00D09E; }
+    .grain-btn.active { background: #00D09E; color: #052224; border-color: #00D09E; font-weight: 800; }
+    .month-pill {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 11px;
+      border-radius: var(--pill-radius);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .month-pill:hover { border-color: #0068FF; }
+    .month-pill.active { background: #0068FF; color: #fff; border-color: #0068FF; font-weight: 700; }
+
+    /* Upgraded Map Bubble Box & Interactive Controls */
+    .map-box {
+      background: var(--card-bg);
+      border-radius: 28px;
+      box-shadow: var(--soft-shadow);
+      margin-bottom: 22px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      position: relative;
+    }
+    .map-header {
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+    }
+    .map-title-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .map-title { font-family: var(--font-display); font-weight: 800; font-size: 15.5px; color: var(--text); display: flex; align-items: center; gap: 6px; }
+    .map-pin-stats {
+      background: var(--green-soft);
+      color: #052224;
+      border: 1px solid var(--green-border);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: var(--pill-radius);
+    }
+    body.dark .map-pin-stats { color: #00D09E; }
+    .map-tools-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .map-chip {
+      background: var(--surface-muted);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--pill-radius);
+      padding: 6px 12px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s;
+    }
+    .map-chip:hover { border-color: #00D09E; }
+    .map-chip.active { background: #00D09E; color: #052224; border-color: #00D09E; font-weight: 800; }
+    .map-subbar {
+      padding: 10px 20px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .map-status-filters { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .map-legend {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .legend-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--pill-radius);
+      padding: 3px 10px;
+    }
+    .legend-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+    #map { height: 500px; width: 100%; z-index: 1; transition: height 0.25s ease; }
+    .map-box.expanded #map { height: 660px; }
+
+    .leaflet-popup-content-wrapper {
+      border-radius: 22px !important;
+      box-shadow: 0 12px 30px rgba(5, 34, 36, 0.22) !important;
+      border: 1px solid #CBEBD0;
+      padding: 2px;
+      font-family: var(--font-body) !important;
+    }
+    .leaflet-popup-tip { box-shadow: 0 6px 14px rgba(5, 34, 36, 0.14) !important; }
+    .leaflet-control-layers {
+      border-radius: 18px !important;
+      border: 1px solid var(--border) !important;
+      box-shadow: 0 6px 18px rgba(5, 34, 36, 0.14) !important;
+      font-family: var(--font-body) !important;
+      font-size: 12px !important;
+      padding: 6px 10px !important;
+    }
+
+    /* Floating Route Dispatch HUD */
+    .route-hud {
+      position: absolute;
+      top: 112px;
+      left: 16px;
+      right: 16px;
+      z-index: 1000;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 12px 18px;
+      box-shadow: 0 12px 32px rgba(22, 48, 32, 0.18);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      animation: hudSlide 0.25s ease-out;
+    }
+    body.dark .route-hud { background: rgba(22, 33, 27, 0.96); border-color: var(--border); }
+    @keyframes hudSlide {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .route-hud-main { display: flex; align-items: center; gap: 14px; }
+    .route-hud-icon {
+      font-size: 22px;
+      background: #E0F2FE;
+      color: #0284C7;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.2);
+    }
+    body.dark .route-hud-icon { background: #0C4A6E; }
+    .route-hud-title { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .route-badges { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .route-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: var(--pill-radius);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .route-badge.distance { background: #FEF3C7; color: #B45309; }
+    .route-badge.duration { background: #DCFCE7; color: #15803D; }
+    .route-badge.road { background: #E0E7FF; color: #4338CA; }
+    .route-hud-actions { display: flex; gap: 8px; align-items: center; }
+    .btn-hud-nav {
+      background: #0284C7;
+      color: #fff !important;
+      text-decoration: none;
+      padding: 8px 15px;
+      border-radius: var(--pill-radius);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 3px 8px rgba(2, 132, 199, 0.28);
+      transition: background 0.2s;
+    }
+    .btn-hud-nav:hover { background: #0369A1; }
+    .btn-hud-close {
+      background: var(--surface-muted);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: var(--pill-radius);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Custom Bubble Pins + Status Rings */
+    .custom-pin {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 16px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.28);
+      border: 3px solid #fff;
+      position: relative;
+      transition: transform 0.15s;
+    }
+    .custom-pin.status-ring-pending { box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.45), 0 4px 12px rgba(0,0,0,0.28); }
+    .custom-pin.status-ring-in-progress { box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.5), 0 4px 12px rgba(0,0,0,0.28); }
+    .custom-pin.status-ring-resolved { box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.5), 0 4px 12px rgba(0,0,0,0.28); opacity: 0.88; }
+    .custom-pin.pin-urgent::after {
+      content: "";
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      border: 2px solid rgba(220, 38, 38, 0.65);
+      animation: pinPulse 1.8s infinite ease-out;
+      pointer-events: none;
+    }
+    @keyframes pinPulse {
+      0% { transform: scale(0.95); opacity: 0.9; }
+      100% { transform: scale(1.45); opacity: 0; }
+    }
+    .pin-General { background: #00A87E; }
+    .pin-Mixed { background: #6DB6FE; color: #052224; }
+    .pin-Hazardous { background: #D97706; }
+    .pin-Clinical { background: #DC2626; }
+    .pin-menro {
+      background: #0068FF;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 0 0 3px #00D09E, 0 6px 14px rgba(5,34,36,0.35);
+      width: 40px;
+      height: 40px;
+      font-size: 19px;
+    }
+
+    /* Table Bubble Container */
+    .table-wrap {
+      background: var(--card-bg);
+      border-radius: var(--bubble-radius);
+      overflow-x: auto;
+      box-shadow: var(--soft-shadow);
+      border: 1px solid var(--border);
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      text-align: left;
+      padding: 15px 16px;
+      background: #093030;
+      color: #F1FFF3;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    body.dark th { background: #052224; color: #00D09E; border-bottom: 1px solid #164F4A; }
+    td {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--row-border);
+      font-size: 13px;
+      vertical-align: middle;
+      color: var(--text);
+    }
+    tr:nth-child(even) td { background: var(--row-hover); }
+
+    .thumb-wrap { position: relative; width: 52px; height: 52px; display: inline-block; cursor: pointer; }
+    img.thumb { width: 52px; height: 52px; object-fit: cover; border-radius: 16px; border: 1px solid var(--border); }
+    .thumb-badge { position: absolute; bottom: 2px; right: 2px; background: rgba(5, 34, 36, 0.82); color: #F1FFF3; font-size: 9.5px; font-weight: 700; padding: 1px 6px; border-radius: var(--pill-radius); }
+    .no-photo { width: 52px; height: 52px; border-radius: 16px; background: var(--no-photo-bg); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+
+    .type-badge { display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border-radius: var(--pill-radius); font-size: 11px; font-weight: 700; letter-spacing: 0.2px; }
+    .type-General { background: #DFF7E2; color: #052224; }
+    .type-Mixed { background: #DCEBFF; color: #0056D6; }
+    .type-Hazardous { background: #FEF3C7; color: #B45309; }
+    .type-Clinical { background: #FEE2E2; color: #B91C1C; }
+    body.dark .type-General { background: #0C473C; color: #00D09E; }
+    body.dark .type-Mixed { background: #0D2D59; color: #6DB6FE; }
+    body.dark .type-Hazardous { background: #3B2D14; color: #FBBF24; }
+    body.dark .type-Clinical { background: #3F1B1D; color: #FCA5A5; }
+
+    select {
+      padding: 7px 12px;
+      border-radius: var(--pill-radius);
+      border: 1px solid var(--input-border);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--card-bg);
+      color: var(--text);
+    }
+
+    .status-badge { display: inline-flex; align-items: center; padding: 4px 11px; border-radius: var(--pill-radius); font-size: 11px; font-weight: 700; }
+    .status-pending { background: var(--pending-bg); color: var(--pending-text); }
+    .status-in-progress { background: var(--progress-bg); color: var(--progress-text); }
+    .status-resolved { background: var(--resolved-bg); color: var(--resolved-text); }
+
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .btn { border: none; border-radius: var(--pill-radius); padding: 7px 13px; font-size: 12px; font-weight: 700; cursor: pointer; transition: transform 0.12s; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-view { background: #00D09E; color: #052224; font-weight: 800; }
+    .btn-map-focus { background: #DCEBFF; color: #0056D6; border: 1px solid rgba(0, 104, 255, 0.2); }
+    body.dark .btn-map-focus { background: #0D2D59; color: #6DB6FE; border-color: #1B4E94; }
+    .btn-del { background: #FEE2E2; color: #B91C1C; }
+    .btn-restore { background: #FEF3C7; color: #B45309; }
+
+    /* Modal Bubble */
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(14, 21, 17, 0.65); backdrop-filter: blur(4px); z-index: 9999; align-items: center; justify-content: center; padding: 20px; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: var(--card-bg); color: var(--text); border-radius: 26px; border: 1px solid var(--border); box-shadow: 0 22px 50px rgba(0,0,0,0.3); width: 100%; max-width: 580px; max-height: 90vh; overflow-y: auto; padding: 24px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .modal-close { width: 34px; height: 34px; border-radius: 50%; background: var(--surface-muted); border: 1px solid var(--border); font-size: 20px; cursor: pointer; color: var(--text-secondary); display: flex; align-items: center; justify-content: center; }
+
+    /* Photo gallery in modal */
+    .gallery-row { display: flex; gap: 10px; margin-bottom: 14px; overflow-x: auto; padding-bottom: 4px; }
+    .gallery-img { width: 100%; max-height: 280px; object-fit: contain; border-radius: 18px; background: var(--no-photo-bg); margin-bottom: 10px; }
+    .gallery-thumb { width: 70px; height: 70px; object-fit: cover; border-radius: 12px; border: 2px solid transparent; cursor: pointer; flex-shrink: 0; }
+    .gallery-thumb.active { border-color: var(--green); }
+
+    .field { margin-bottom: 12px; }
+    .field .k { font-size: 11px; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; font-weight: 700; }
+    .field .v { font-size: 14px; }
+
+    /* Quick Action Dispatch Buttons */
+    .btn-dispatch {
+      background: #0284C7;
+      color: #fff;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: var(--pill-radius);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .btn-action-dispatch {
+      background: #0369A1;
+      color: #fff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: var(--pill-radius);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-action-resolve {
+      background: #16A34A;
+      color: #fff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: var(--pill-radius);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    /* Live Incoming Report Alert Popup Styles */
+    #liveNotificationContainer {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      z-index: 999999;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 360px;
+      width: calc(100% - 48px);
+      pointer-events: none;
+    }
+    .live-toast-alert {
+      pointer-events: auto;
+      background: #1B3626;
+      color: #FFFFFF;
+      border: 1.5px solid #F59E0B;
+      border-radius: 22px;
+      padding: 16px 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42), 0 0 15px rgba(245, 158, 11, 0.22);
+      position: relative;
+      overflow: hidden;
+      animation: toastSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .live-toast-pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #EF4444;
+      display: inline-block;
+      box-shadow: 0 0 8px #EF4444;
+      animation: toastPulse 1.2s infinite;
+    }
+    .live-toast-close {
+      background: none;
+      border: none;
+      color: #95AFA0;
+      font-size: 16px;
+      cursor: pointer;
+      padding: 0 4px;
+      line-height: 1;
+    }
+    .live-toast-close:hover { color: #FFFFFF; }
+    .live-toast-progress {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 3px;
+      background: #F59E0B;
+      width: 100%;
+      animation: toastProgress 8s linear forwards;
+    }
+    @keyframes toastSlideIn {
+      from { transform: translateX(110%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    @keyframes toastSlideOut {
+      from { transform: translateX(0); opacity: 1; }
+      to { transform: translateX(110%); opacity: 0; }
+    }
+    @keyframes toastPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.3); }
+    }
+    @keyframes toastProgress {
+      from { width: 100%; }
+      to { width: 0%; }
+    }
+
+    /* Topbar Notification Bell & Dropdown */
+    .notif-bell-wrap { position: relative; display: inline-block; }
+    .notif-bell-btn {
+      position: relative;
+      background: #FFFFFF;
+      color: #052224;
+      border: 1px solid rgba(5, 34, 36, 0.08);
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      font-size: 17px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 10px rgba(5, 34, 36, 0.1);
+      transition: transform 0.15s, background 0.15s;
+    }
+    .notif-bell-btn:hover { background: #F1FFF3; transform: translateY(-1px); }
+    .notif-bell-btn.has-unread {
+      border-color: #0068FF;
+      box-shadow: 0 0 0 3px rgba(0, 104, 255, 0.22);
+    }
+    .notif-filter-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 8px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--input-bg);
+    }
+    .notif-filter-tab {
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: var(--pill-radius);
+      cursor: pointer;
+    }
+    .notif-filter-tab.active { background: #00D09E; color: #052224; border-color: #00D09E; }
+    .notif-new-pill {
+      background: #EF4444;
+      color: #fff;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: var(--pill-radius);
+      letter-spacing: 0.4px;
+    }
+    .notif-bell-badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background: #EF4444;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: var(--pill-radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+      border: 2px solid #234732;
+    }
+    .notif-dropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      width: 360px;
+      max-width: calc(100vw - 32px);
+      background: var(--card-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+      z-index: 99999;
+      overflow: hidden;
+    }
+    .notif-dropdown.open { display: block; }
+    .notif-dropdown-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 800;
+      font-size: 13px;
+    }
+    .notif-mark-read {
+      background: none;
+      border: none;
+      color: var(--mint);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 10px;
+      border-radius: var(--pill-radius);
+    }
+    .notif-mark-read:hover { background: rgba(22, 163, 74, 0.12); }
+    .notif-dropdown-list { max-height: 400px; overflow-y: auto; }
+    .notif-item {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      transition: background 0.15s;
+    }
+    .notif-item:hover { background: var(--surface-muted); }
+    .notif-item.unread { background: rgba(217, 119, 6, 0.08); }
+    .notif-dot { width: 8px; height: 8px; border-radius: 50%; background: #F59E0B; margin-top: 5px; flex-shrink: 0; }
+    .notif-dot.read { background: transparent; }
+    .notif-item-body { flex: 1; min-width: 0; }
+    .notif-item-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .notif-item-loc {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 4px;
+    }
+    .notif-item-time { font-size: 11px; color: var(--muted); opacity: 0.85; }
+    .notif-empty { padding: 28px 16px; text-align: center; color: var(--muted); font-size: 13px; }
+
+    @media (max-width: 720px) {
+      .topbar, .hero-banner-copy { padding-left: 18px; padding-right: 18px; }
+      .content { padding: 18px 16px 36px; }
+      .route-hud { top: 145px; }
+    }
+
+    /* ===== GreenGuard polish pass ===== */
+
+    /* Topbar controls one step larger */
+    .theme-toggle { font-size: 14px; padding: 9px 18px; }
+    .topbar button.logout { font-size: 14px; padding: 9px 20px; }
+    .hero-pill { font-size: 12px; padding: 5px 13px; }
+    .brand-sub { font-size: 12px; }
+
+    /* Tabs + search + selects one step larger */
+    .tab-btn { padding: 9px 22px; font-size: 14px; }
+    .search-input { padding: 11px 18px; font-size: 14px; min-width: 220px; }
+    select { padding: 9px 14px; font-size: 13px; }
+
+    /* Calendar / grain controls one step larger */
+    .cal-btn { padding: 8px 16px; font-size: 13px; }
+    .cal-label { font-size: 13px; }
+    .cal-input { padding: 8px 12px; font-size: 13px; }
+    .cal-reset-btn { padding: 8px 14px; font-size: 13px; }
+    .grain-btn { padding: 8px 15px; font-size: 12px; }
+    .month-pill { padding: 7px 13px; font-size: 12px; }
+    .btn-export-csv { padding: 8px 18px; font-size: 13px; }
+
+    /* Map chips larger */
+    .map-chip { padding: 8px 14px; font-size: 12.5px; }
+
+    /* Table: bigger cells + sticky header inside .table-wrap */
+    .table-wrap { max-height: 70vh; overflow: auto; }
+    th { padding: 16px 18px; font-size: 12px; position: sticky; top: 0; z-index: 6; }
+    td { padding: 16px 18px; font-size: 14px; }
+    .btn { padding: 8px 15px; font-size: 13px; }
+
+    /* History Explorer collapse toggle (default closed) */
+    .history-explorer-toggle { margin-bottom: 14px; }
+    .history-toggle-btn {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 14px 22px;
+      cursor: pointer;
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+      box-shadow: var(--soft-shadow);
+      transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+    }
+    .history-toggle-btn:hover { border-color: #00D09E; transform: translateY(-1px); box-shadow: var(--soft-shadow-hover); }
+    .history-toggle-icon {
+      display: inline-flex;
+      width: 26px; height: 26px;
+      align-items: center; justify-content: center;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      font-size: 13px;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+    .history-toggle-hint {
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .calendar-bar { display: none; }
+    .calendar-bar.is-open { display: flex; }
+
+    /* Buug MENRO identity pass */
+    :root {
+      --bg: #F3F5F0;
+      --bg-alt: #E7ECE5;
+      --surface-muted: #E9EFE8;
+      --text: #1C2920;
+      --text-secondary: #4F6255;
+      --card-bg: #FFFFFF;
+      --card-shadow: rgba(26, 51, 36, 0.08);
+      --border: #D8E1D8;
+      --border-strong: #B9CBBB;
+      --input-bg: #F8FAF7;
+      --input-border: #CCD9CE;
+      --muted: #68766C;
+      --row-hover: #F6F8F5;
+      --row-border: #E6EBE5;
+      --green: #2E5A40;
+      --green-deep: #234732;
+      --green-dark: #1D3928;
+      --green-soft: #E8F0E8;
+      --green-border: #C8D9C9;
+      --mint-bar: #5F8969;
+      --sky-blue: #8BAAB5;
+      --ocean-blue: #426E81;
+      --cream: #FFFFFF;
+      --amber: #AD681F;
+      --amber-soft: #FBF1DF;
+      --mint: #4E8660;
+      --cyan: #426E81;
+      --no-photo-bg: #EEF2ED;
+      --no-photo-text: #66746A;
+      --pending-bg: #FBF1DF;
+      --pending-text: #9C5B16;
+      --progress-bg: #E8EFF2;
+      --progress-text: #436A7C;
+      --resolved-bg: #E8F0E8;
+      --resolved-text: #2E5A40;
+      --soft-shadow: 0 5px 18px rgba(26, 51, 36, 0.055);
+      --soft-shadow-hover: 0 9px 24px rgba(26, 51, 36, 0.11);
+    }
+    body.dark {
+      --bg: #17231B;
+      --bg-alt: #1E2D23;
+      --surface-muted: #223329;
+      --text: #F1F4EF;
+      --text-secondary: #BDCCBF;
+      --card-bg: #202E24;
+      --card-shadow: rgba(0,0,0,.34);
+      --border: #35483A;
+      --border-strong: #49624E;
+      --input-bg: #18251C;
+      --input-border: #425845;
+      --muted: #A2B2A5;
+      --row-hover: #293A2D;
+      --row-border: #334536;
+      --green: #7EA989;
+      --green-deep: #91B89B;
+      --green-dark: #A8C8AE;
+      --green-soft: #26392B;
+      --green-border: #49624E;
+      --mint-bar: #7EA989;
+      --ocean-blue: #93B6C2;
+      --cream: #F1F4EF;
+      --amber: #E2AC60;
+      --amber-soft: #3A3021;
+      --mint: #8EB79A;
+      --cyan: #93B6C2;
+      --no-photo-bg: #28372C;
+      --no-photo-text: #B1BDB2;
+      --pending-bg: #3A3021;
+      --pending-text: #EAC17E;
+      --progress-bg: #26343A;
+      --progress-text: #A5C4CF;
+      --resolved-bg: #26392B;
+      --resolved-text: #A4C7AB;
+      --soft-shadow: 0 6px 20px rgba(0,0,0,.28);
+      --soft-shadow-hover: 0 10px 28px rgba(0,0,0,.42);
+    }
+    body { background: var(--bg); }
+    .hero-shell {
+      background: linear-gradient(115deg, #1F432E 0%, #2E5A40 72%, #3A684B 100%);
+      color: #FFFFFF;
+      padding-bottom: 40px;
+    }
+    body.dark .hero-shell { background: linear-gradient(115deg, #17271D, #21372A); }
+    .hero-bubble-lg { background: rgba(255,255,255,.06); }
+    .hero-bubble-sm { background: rgba(255,255,255,.045); }
+    .hero-wave-svg { opacity: .32; }
+    .topbar { padding-top: 20px; }
+    .topbar .brand { gap: 14px; }
+    .brand-emblem {
+      width: 54px; height: 54px; padding: 3px; border-radius: 50%;
+      background: #FFFFFF; border: 1px solid rgba(255,255,255,.58);
+      box-shadow: 0 3px 12px rgba(0,0,0,.16); overflow: hidden;
+    }
+    .brand-emblem img { width: 100%; height: 100%; object-fit: contain; border-radius: 50%; display: block; }
+    body.dark .brand-emblem { background: #FFFFFF; }
+    .brand-sub { color: rgba(255,255,255,.86); opacity: 1; font-weight: 600; letter-spacing: .01em; }
+    .theme-toggle { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.22); color: #FFFFFF; box-shadow: none; }
+    .theme-toggle:hover { background: rgba(255,255,255,.2); }
+    .topbar button.logout { background: #FFFFFF; color: #234732; box-shadow: none; }
+    body.dark .topbar button.logout { background: #DDE9DF; color: #1D3928; }
+    .hero-banner-copy { padding-top: 8px; }
+    .hero-title { font-size: 29px; letter-spacing: -.025em; }
+    .hero-lead { color: rgba(255,255,255,.82); font-weight: 500; }
+    .hero-pill { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.2); color: #FFFFFF; }
+    body.dark .hero-pill { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.14); }
+    .content { border-radius: 22px 22px 0 0; background: var(--bg); padding-top: 24px; }
+    .bento-card { border-radius: 17px; padding: 20px; }
+    .bento-card.is-emerald-highlight { background: linear-gradient(140deg, #2E5A40, #234732); border-color: #234732; color: #FFFFFF; }
+    .bento-card.is-emerald-highlight .bento-title { color: #FFFFFF; }
+    .bento-card.is-emerald-highlight .bento-sub { color: rgba(255,255,255,.78); }
+    .bento-card.is-emerald-highlight .bento-tag { background: rgba(255,255,255,.12); color: #FFFFFF; border-color: rgba(255,255,255,.16); }
+    body.dark .bento-card.is-emerald-highlight { background: linear-gradient(140deg, #2A4933, #21372A); border-color: #405C45; }
+    .stat-card { border-radius: 13px; background: var(--card-bg); border-color: var(--border); }
+    .stat-card.is-active-filter { background: #234732; border-color: #234732; }
+    body.dark .stat-card.is-active-filter { background: #365A3E; border-color: #54765C; }
+    .chart-mint-well { border-radius: 16px; }
+    .tabs-group { border-radius: 13px; }
+    .tab-btn, .map-chip { border-radius: 9px; }
+    .tab-btn.active, .map-chip.active { background: var(--green); color: #FFFFFF; border-color: var(--green); box-shadow: none; }
+    .map-box { border-radius: 18px; }
+    .calendar-bar { border-radius: 16px; }
+    .table-wrap { border-radius: 14px; }
+    #login { border-radius: 21px; padding-top: 34px; }
+    #login .leaf {
+      width: 92px; height: 92px; margin-bottom: 17px; padding: 4px; border-radius: 50%;
+      background: #FFFFFF; border: 1px solid var(--border); box-shadow: 0 5px 16px rgba(26,51,36,.1);
+      overflow: hidden;
+    }
+    #login .leaf img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 50%; }
+    #login button.submit { background: var(--green); color: #FFFFFF; border-radius: 11px; box-shadow: none; }
+    #login button.submit:hover { background: var(--green-deep); }
+    @media (max-width: 720px) {
+      .hero-title { font-size: 24px; }
+      .brand-emblem { width: 46px; height: 46px; }
+      .content { border-radius: 18px 18px 0 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 🚨 Real-Time Incoming Report Notification Container -->
+  <div id="liveNotificationContainer"></div>
+
+
+  <!-- Login -->
+  <div id="login">
+    <div class="leaf"><img src="./menro-buug-seal.jpeg" alt="MENRO Buug official seal" /></div>
+    <h2>MENRO Admin Login</h2>
+    <p class="sub">GreenGuard • Municipality of Buug</p>
+    <input id="email" type="email" placeholder="Email" autocomplete="username" onkeydown="if(event.key==='Enter') login()" />
+    <div class="login-pw-wrap">
+      <input id="password" type="password" placeholder="Password" onkeydown="if(event.key==='Enter') login()" style="padding:13px 16px; font-size:14px; color:var(--text); outline:none;" />
+      <button type="button" onclick="togglePassword()" style="background:none; border:none; cursor:pointer; padding:0 14px; font-size:17px;">
+        <span id="togglePasswordIcon">👁️</span>
+      </button>
+    </div>
+    <button class="submit" onclick="login()">Log In</button>
+    <p id="loginError" style="color:#DC2626; font-size:13px; margin-top:10px;"></p>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="dashboard">
+    <div class="hero-shell">
+      <div class="hero-decor">
+        <div class="hero-bubble-lg"></div>
+        <div class="hero-bubble-sm"></div>
+        <svg class="hero-wave-svg" viewBox="0 0 1440 120" preserveAspectRatio="none">
+          <path fill="#FFFFFF" d="M0,64 C240,120 480,10 720,64 C960,118 1200,24 1440,68 L1440,120 L0,120 Z"></path>
+        </svg>
+      </div>
+
+      <div class="topbar">
+        <div class="brand">
+          <div class="brand-emblem">
+            <img src="./menro-buug-seal.jpeg" alt="MENRO Buug official seal" />
+          </div>
+          <div>
+            GreenGuard
+            <span class="brand-sub">Municipality of Buug • MENRO</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="notif-bell-wrap" id="notifBellWrap">
+            <button type="button" class="notif-bell-btn" id="notifBellBtn" onclick="toggleNotifDropdown(event)" title="Notifications &amp; Reports">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+              </svg>
+              <span class="notif-bell-badge" id="notifBellBadge" style="display:none;">0</span>
+            </button>
+            <div class="notif-dropdown" id="notifDropdown">
+              <div class="notif-dropdown-header">
+                <span>New Reports (<span id="notifUnreadHeaderCount">0</span>)</span>
+                <button type="button" class="notif-mark-read" onclick="markAllNotifsRead()">Mark all read</button>
+              </div>
+              <div class="notif-filter-tabs">
+                <button type="button" class="notif-filter-tab active" id="notifTabUnread" onclick="setNotifFilter('unread')">New / Unread</button>
+                <button type="button" class="notif-filter-tab" id="notifTabAll" onclick="setNotifFilter('all')">All Recent</button>
+              </div>
+              <div class="notif-dropdown-list" id="notifDropdownList"></div>
+            </div>
+          </div>
+          <button class="theme-toggle" onclick="toggleTheme()"><span id="themeIconDash">🌙</span> <span id="themeLabelDash">Dark</span></button>
+          <button class="logout" onclick="logout()">Log Out</button>
+        </div>
+      </div>
+
+      <div class="hero-banner-copy">
+        <div>
+          <div class="hero-pills">
+            <span class="hero-pill">
+              <span style="width:7px;height:7px;border-radius:50%;background:#4ADE80;display:inline-block;"></span>
+              Live Field Sync
+            </span>
+            <span class="hero-pill" id="heroDatePill">Buug • Zamboanga Sibugay</span>
+          </div>
+          <h1 class="hero-title" id="heroGreetingTitle">Maayong Adlaw, MENRO Team</h1>
+          <p class="hero-lead">Real-time barangay waste reports, road dispatch routing &amp; public advisories.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="content-inner">
+      <section id="accountMonitorPanel" class="bubble-card" style="margin-bottom:18px;">
+        <div class="advisory-head">
+          <div class="advisory-title-wrap">
+            <div class="bubble-icon-circle" aria-hidden="true">👥</div>
+            <div><h2 style="margin:0;color:var(--text);font-size:16px;font-weight:800;">Citizen Account Monitor</h2><div style="font-size:12px;color:var(--text-secondary);">Review resident accounts and manage reporting access. ID and face images are not displayed.</div></div>
+          </div>
+          <span id="accountMonitorCount" class="hero-pill">Checking access…</span>
+        </div>
+        <div id="accountMonitorAccess" role="status" aria-live="polite" style="margin-top:12px;font-size:13px;color:var(--text-secondary);">Checking approved MENRO access…</div>
+        <div id="accountMonitorTools" style="display:none;margin-top:14px;">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+            <input id="accountMonitorSearch" type="search" aria-label="Search citizen accounts" placeholder="Search name, email, or barangay" oninput="renderCitizenAccounts()" class="adv-input" style="flex:1;min-width:230px;">
+            <select id="accountMonitorFilter" aria-label="Filter citizen accounts" onchange="renderCitizenAccounts()" class="adv-input" style="max-width:190px;"><option value="all">All accounts</option><option value="active">Active</option><option value="blocked">Blocked</option></select>
+          </div>
+          <div style="overflow-x:auto;border:1px solid var(--border);border-radius:14px;">
+            <table style="width:100%;border-collapse:collapse;min-width:700px;">
+              <thead><tr style="background:var(--surface-muted);text-align:left;font-size:12px;color:var(--text-secondary);"><th style="padding:11px 12px;">Resident</th><th style="padding:11px 12px;">Contact</th><th style="padding:11px 12px;">Barangay / Purok</th><th style="padding:11px 12px;">Account</th><th style="padding:11px 12px;">Action</th></tr></thead>
+              <tbody id="accountMonitorRows"><tr><td colspan="5" style="padding:20px;text-align:center;color:var(--text-secondary);">Loading accounts…</td></tr></tbody>
+            </table>
+          </div>
+          <p style="margin:10px 0 0;color:var(--text-secondary);font-size:12px;">Blocking stops new reports when the app is online. It does not disable Firebase sign-in or block emergency calls.</p>
+          <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);"><h3 style="margin:0 0 8px;font-size:13px;color:var(--text);">Recent access changes</h3><div id="accountModerationHistory" style="font-size:12px;color:var(--text-secondary);">No moderation activity yet.</div></div>
+        </div>
+      </section>
+      <section class="bubble-card">
+        <div class="advisory-head">
+          <div class="advisory-title-wrap">
+            <div class="bubble-icon-circle" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m3 11 18-5v12L3 14v-3z"/>
+                <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>
+              </svg>
+            </div>
+            <div>
+              <h2 style="margin:0;color:var(--text);font-size:16px;font-weight:800;">Public Advisory Maker</h2>
+              <div style="font-size:12px;color:var(--text-secondary);">Broadcast collection notices &amp; municipal alerts to the mobile app</div>
+            </div>
+          </div>
+          <button type="button" class="btn-pill-soft" id="advToggleBtn" onclick="toggleAdvisoryMaker()">▼ Expand Editor</button>
+        </div>
+
+        <div id="advisoryBodyWrap" style="display:none; margin-top:16px; padding-top:14px; border-top:1px solid var(--border);">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
+            <select id="advType" class="adv-input"><option value="general">General Advisory</option><option value="power_cut">Power Cut</option><option value="truck">Truck Notice</option><option value="alert">Community Alert</option><option value="meeting">Meeting / Assembly</option></select>
+            <input id="advNo" class="adv-input" placeholder="Advisory No. (optional)">
+            <input id="advDate" type="date" class="adv-input">
+            <input id="advArea" class="adv-input" placeholder="Affected barangay / area">
+            <input id="advIssuer" value="MENRO Buug" class="adv-input" placeholder="Issued by">
+            <input id="advTitle" class="adv-input" placeholder="Advisory title">
+          </div>
+          <label style="display:block;margin-top:12px;font-size:12.5px;font-weight:700;color:var(--text-secondary);">Attach a Word advisory (.docx) to import its text for editing
+            <input id="advDocx" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onchange="importAdvisoryDocx(event)" style="display:block;margin-top:6px;" />
+          </label>
+          <textarea id="advBody" placeholder="Write the formal public advisory here..." rows="4" class="adv-input" style="width:100%;margin-top:10px;resize:vertical;"></textarea>
+          <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap;"><button class="btn" id="advPublish" onclick="publishAnnouncement()" style="background:#00D09E;color:#052224;padding:10px 20px;font-weight:800;">Publish Advisory</button><button class="btn btn-pill-soft" onclick="saveAnnouncementDraft()" style="padding:10px 18px;">Save Draft</button><span id="advStatus" style="font-size:13px;color:var(--muted);"></span></div>
+        </div>
+      </section>
+      <!-- Stats -->
+      <div class="stats-row" id="statsRow"></div>
+
+      <!-- Controls & View Mode -->
+      <div class="controls-row">
+        <div class="tabs-group">
+          <button class="tab-btn active" id="btnActiveTab" onclick="setTab('active')">Active (<span id="activeCount">0</span>)</button>
+          <button class="tab-btn" id="btnTrashTab" onclick="setTab('trash')">Trash (<span id="trashCount">0</span>)</button>
+          <button class="btn btn-del" id="btnTrashAll" onclick="trashAllReports()" style="display:none; padding:8px 16px;">🗑️ Delete All</button>
+          <button class="btn" id="btnRestoreAll" onclick="restoreAllTrashed()" style="display:none; padding:8px 16px; background:#16A34A; color:#fff;">♻️ Restore All</button>
+          <button class="btn btn-del" id="btnDeleteAll" onclick="deleteAllTrashed()" style="display:none; padding:8px 16px; background:#DC2626; color:#fff;">🔥 Delete All Permanently</button>
+        </div>
+
+        <div class="search-filter-box">
+          <input type="text" id="searchInput" class="search-input" placeholder="🔍 Search location, details..." oninput="render()" />
+          <input type="text" id="codeSearch" class="search-input" placeholder="🔑 Code e.g. GG-1047382" oninput="render()" style="min-width:190px;" />
+          <input type="text" id="purokFilter" class="search-input" placeholder="📍 Filter purok..." oninput="render()" style="min-width:155px;" />
+
+          <select id="typeFilter" onchange="render()">
+            <option value="all">All Waste Types</option>
+            <option value="General">🍃 General / Bio</option>
+            <option value="Mixed">🗑️ Mixed / Unsegregated</option>
+            <option value="Hazardous">⚠️ Hazardous</option>
+            <option value="Clinical">⚕️ Clinical</option>
+          </select>
+
+          <select id="statusFilter" onchange="render()">
+            <option value="all">All Statuses</option>
+            <option value="pending">Pending</option>
+            <option value="in-progress">In Progress</option>
+            <option value="resolved">Resolved</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- History Explorer (collapsed by default) -->
+      <div class="history-explorer-toggle">
+        <button type="button" class="history-toggle-btn" id="historyToggleBtn" onclick="toggleHistoryExplorer()">
+          <span style="display:flex;align-items:center;gap:10px;">
+            <span id="historyToggleIcon" class="history-toggle-icon">▸</span>
+            <span>📊 History Explorer</span>
+          </span>
+          <span class="history-toggle-hint">Quick ranges, weekly / monthly / yearly audits &amp; CSV export</span>
+        </button>
+      </div>
+
+      <!-- Date & Municipal History Explorer Toolbar -->
+      <div class="calendar-bar">
+        <!-- Granularity Mode Selector -->
+        <div style="display:flex; justify-content:space-between; align-items:center; width:100%; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:6px; flex-wrap:wrap; gap:8px;">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span style="font-size:12px; font-weight:800; color:var(--text); display:flex; align-items:center; gap:4px;">
+              📊 History Explorer:
+            </span>
+            <button class="grain-btn active" id="grainPresets" onclick="setTimeGrain('presets')">📅 Quick Range</button>
+            <button class="grain-btn" id="grainWeekly" onclick="setTimeGrain('weekly')">📆 Weekly</button>
+            <button class="grain-btn" id="grainMonthly" onclick="setTimeGrain('monthly')">🗓️ Monthly</button>
+            <button class="grain-btn" id="grainYearly" onclick="setTimeGrain('yearly')">🏛️ Yearly</button>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div id="activePeriodBadge" style="background:var(--progress-bg); color:var(--progress-text); font-size:11.5px; font-weight:700; padding:4px 12px; border-radius:999px; display:inline-flex; align-items:center; gap:4px;">
+              📅 Viewing: All Time
+            </div>
+            <button type="button" class="btn-export-csv" onclick="exportReportsCSV()">⬇ Export CSV</button>
+          </div>
+        </div>
+
+        <!-- 1. Presets & Custom Date Range -->
+        <div id="grainViewPresets" style="display:flex; justify-content:space-between; align-items:center; width:100%; flex-wrap:wrap; gap:10px;">
+          <div class="calendar-presets">
+            <button class="cal-btn active" id="calPresetAll" onclick="setDatePreset('all')">All Time</button>
+            <button class="cal-btn" id="calPresetToday" onclick="setDatePreset('today')">Today</button>
+            <button class="cal-btn" id="calPreset7d" onclick="setDatePreset('7d')">Past 7 Days</button>
+            <button class="cal-btn" id="calPresetMonth" onclick="setDatePreset('month')">This Month</button>
+          </div>
+
+          <div class="calendar-inputs">
+            <label class="cal-label">From: <input type="date" id="dateStart" class="cal-input" onchange="onCustomDateChange()" /></label>
+            <label class="cal-label">To: <input type="date" id="dateEnd" class="cal-input" onchange="onCustomDateChange()" /></label>
+            <button class="cal-reset-btn" onclick="resetDateFilter()" title="Clear date filter">✕ Reset</button>
+          </div>
+        </div>
+
+        <!-- 2. Weekly Explorer -->
+        <div id="grainViewWeekly" style="display:none; justify-content:space-between; align-items:center; width:100%; flex-wrap:wrap; gap:10px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <label class="cal-label">Year:
+              <select id="weeklyYearSelect" class="cal-input" onchange="populateWeeklySegments()"></select>
+            </label>
+            <label class="cal-label">Month:
+              <select id="weeklyMonthSelect" class="cal-input" onchange="populateWeeklySegments()">
+                <option value="0">January</option>
+                <option value="1">February</option>
+                <option value="2">March</option>
+                <option value="3">April</option>
+                <option value="4">May</option>
+                <option value="5">June</option>
+                <option value="6">July</option>
+                <option value="7">August</option>
+                <option value="8">September</option>
+                <option value="9">October</option>
+                <option value="10">November</option>
+                <option value="11">December</option>
+              </select>
+            </label>
+            <label class="cal-label">Week:
+              <select id="weekSegmentSelect" class="cal-input" onchange="applyWeeklySegment()"></select>
+            </label>
+          </div>
+        </div>
+
+        <!-- 3. Monthly Explorer -->
+        <div id="grainViewMonthly" style="display:none; justify-content:space-between; align-items:center; width:100%; flex-wrap:wrap; gap:10px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <label class="cal-label">Year:
+              <select id="monthlyYearSelect" class="cal-input" onchange="onMonthlyYearChange()"></select>
+            </label>
+            <div id="monthPillsContainer" style="display:flex; gap:4px; flex-wrap:wrap;"></div>
+          </div>
+        </div>
+
+        <!-- 4. Yearly Explorer -->
+        <div id="grainViewYearly" style="display:none; justify-content:space-between; align-items:center; width:100%; flex-wrap:wrap; gap:10px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <label class="cal-label">Select Year:
+              <select id="yearlyYearSelect" class="cal-input" onchange="applyYearlySelect()"></select>
+            </label>
+            <span id="yearlyOverviewSummary" style="font-size:12px; color:var(--muted); font-weight:600;"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Satellite & Street Map -->
+      <div class="map-box" id="mapBox">
+        <div class="map-header">
+          <div class="map-title-group">
+            <div class="map-title">📍 Live Waste Incidents Map (Buug)</div>
+            <span class="map-pin-stats" id="mapPinStats">0 pinned</span>
+          </div>
+          <div class="map-tools-bar">
+            <button type="button" class="map-chip" onclick="fitAllMapPins()" title="Zoom to fit all visible incident pins">🎯 Fit Pins</button>
+            <button type="button" class="map-chip" onclick="centerMenroHall()" title="Center on MENRO Municipal Hall">🏛️ MENRO Hall</button>
+            <button type="button" class="map-chip active" id="btnZoneToggle" onclick="toggleBuugZone()" title="Toggle 15 km municipal boundary circle">⭕ 15km Zone</button>
+            <button type="button" class="map-chip" id="btnHotspotToggle" onclick="toggleHotspots()" title="Highlight dense waste hotspots">🔥 Hotspots</button>
+            <button type="button" class="map-chip" id="btnExpandMap" onclick="toggleMapExpand()" title="Expand or collapse map height">⛶ Expand</button>
+          </div>
+        </div>
+
+        <div class="map-subbar">
+          <div class="map-status-filters">
+            <span style="font-size:11px;font-weight:700;color:var(--muted);margin-right:2px;">Map Pins:</span>
+            <button type="button" class="map-chip active" id="mapStatusAll" onclick="setMapStatusFilter('all')">All</button>
+            <button type="button" class="map-chip" id="mapStatusPending" onclick="setMapStatusFilter('pending')">🟡 Pending</button>
+            <button type="button" class="map-chip" id="mapStatusProgress" onclick="setMapStatusFilter('in-progress')">🔵 In Progress</button>
+            <button type="button" class="map-chip" id="mapStatusResolved" onclick="setMapStatusFilter('resolved')">🟢 Resolved</button>
+          </div>
+          <div class="map-legend">
+            <span class="legend-pill"><span class="legend-dot" style="background:#2E5A40;"></span>🍃 General</span>
+            <span class="legend-pill"><span class="legend-dot" style="background:#64748B;"></span>🗑️ Mixed</span>
+            <span class="legend-pill"><span class="legend-dot" style="background:#D97706;"></span>⚠️ Hazardous</span>
+            <span class="legend-pill"><span class="legend-dot" style="background:#DC2626;"></span>⚕️ Clinical</span>
+          </div>
+        </div>
+
+        <!-- Floating Route Dispatch HUD -->
+        <div id="routeHud" class="route-hud" style="display:none;">
+          <div class="route-hud-main">
+            <div class="route-hud-icon">🚚</div>
+            <div>
+              <div class="route-hud-title">
+                <b>MENRO Dispatch Route:</b> Municipal Hall ➔ <span id="routeDestName" style="color:#0284C7;">Report Site</span>
+              </div>
+              <div class="route-badges">
+                <span class="route-badge distance">📏 <span id="routeDistance">--</span> km <span id="routeDistanceKind">road route</span></span>
+                <span id="routeDurationBadge" class="route-badge duration">⏱️ ~<span id="routeDuration">--</span> mins drive</span>
+                <span id="routeRoutingStatus" class="route-badge road">🛣️ Road route</span>
+              </div>
+            </div>
+          </div>
+          <div class="route-hud-actions">
+            <a id="routeGmapsNav" href="#" target="_blank" class="btn-hud-nav">🧭 Start GPS Turn-by-Turn</a>
+            <button onclick="clearActiveRoute()" class="btn-hud-close">✕ Clear Route</button>
+          </div>
+        </div>
+
+        <div id="map"></div>
+
+        <!-- Floating Top Hotspot Mini-Widget -->
+        <div id="mapHotspotCard" class="map-hotspot-card" style="display:none;">
+          <div style="width:36px;height:36px;border-radius:50%;background:var(--green-soft);border:1px solid var(--green-border);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">📍</div>
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.4px;color:var(--muted);">Top Priority Area</div>
+            <div id="mapHotspotLabel" style="font-size:12.5px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">—</div>
+          </div>
+          <button type="button" class="btn btn-pill-soft" style="padding:5px 10px;font-size:11px;flex-shrink:0;" onclick="flyToTopHotspot()">Locate</button>
+        </div>
+      </div>
+
+      <!-- Reports Table -->
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Photo(s)</th><th>Code</th><th>Type</th><th>Location</th><th>Details</th><th>Reported</th><th>Reporter</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="reportsBody"></tbody>
+        </table>
+        <div id="emptyState" style="display:none; text-align:center; padding:50px; color:var(--muted);"></div>
+      </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detail Modal -->
+  <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this) closeReport()">
+    <div class="modal" id="modalBox"></div>
+  </div>
+
+  <script src="https://unpkg.com/mammoth@1.9.1/mammoth.browser.min.js"></script>
+  <!-- Leaflet Map JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    function applyTheme(isDark) {
+      document.body.classList.toggle('dark', isDark);
+      document.getElementById('themeIconDash').textContent = isDark ? '☀️' : '🌙';
+      document.getElementById('themeLabelDash').textContent = isDark ? 'Light' : 'Dark';
+    }
+    function toggleTheme() {
+      const isDark = !document.body.classList.contains('dark');
+      applyTheme(isDark);
+      localStorage.setItem('greenguard-theme', isDark ? 'dark' : 'light');
+    }
+    (function initTheme() {
+      const saved = localStorage.getItem('greenguard-theme');
+      // Default to dark cypress when no preference is saved
+      applyTheme(saved ? saved === 'dark' : true);
+    })();
+
+    window.toggleHistoryExplorer = () => {
+      const bar = document.querySelector('.calendar-bar');
+      const icon = document.getElementById('historyToggleIcon');
+      if (!bar) return;
+      const open = bar.classList.toggle('is-open');
+      if (icon) icon.textContent = open ? '▾' : '▸';
+    };
+
+    function togglePassword() {
+      const input = document.getElementById('password');
+      const icon = document.getElementById('togglePasswordIcon');
+      const isHidden = input.type === 'password';
+      input.type = isHidden ? 'text' : 'password';
+      icon.textContent = isHidden ? '🫣' : '👁️';
+    }
+  </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { getFirestore, collection, onSnapshot, doc, updateDoc, deleteDoc, orderBy, query, addDoc, serverTimestamp, getDoc, writeBatch, limit } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB7KxId5ViX4d9Lc1MO5Emk9E-Wgcr69n4",
+      authDomain: "greenguard-42a3b.firebaseapp.com",
+      projectId: "greenguard-42a3b",
+      storageBucket: "greenguard-42a3b.firebasestorage.app",
+      messagingSenderId: "1000158417158",
+      appId: "1:1000158417158:web:c22085a74adc1ffb00ce87",
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let allReports = [];
+    let currentTab = 'active';
+    let unsubscribe = null;
+    let unsubscribeCitizenAccounts = null;
+    let citizenAccounts = [];
+    let accountMonitorAdmin = null;
+    let unsubscribeModerationLogs = null;
+    let leafletMap = null;
+    let markersLayer = null;
+    let markerMap = {};
+
+    // 🏛️ MENRO Municipal Office Base Station (Buug, Zamboanga Sibugay)
+    const MENRO_BASE = {
+      // OpenStreetMap's Buug Municipal Hall position; confirm this with MENRO before dispatch use.
+      lat: 7.73132,
+      lng: 123.05969,
+      name: "Buug Municipal Hall (provisional dispatch origin)"
+    };
+    let activeRouteLayers = [];
+    let menroMarker = null;
+    let currentRouteInfo = null;
+    let hotspotsLayer = null;
+    let buugZoneLayer = null;
+    let showBuugZone = true;
+    let showHotspots = false;
+    let mapStatusFilter = 'all';
+    let lastPinCoords = [];
+
+    window.toggleAdvisoryMaker = () => {
+      const wrap = document.getElementById('advisoryBodyWrap');
+      const btn = document.getElementById('advToggleBtn');
+      if (!wrap || !btn) return;
+      const opening = wrap.style.display === 'none';
+      wrap.style.display = opening ? 'block' : 'none';
+      btn.textContent = opening ? '▲ Collapse Editor' : '▼ Expand Editor';
+    };
+
+    window.toggleMapExpand = () => {
+      const box = document.getElementById('mapBox');
+      const btn = document.getElementById('btnExpandMap');
+      if (!box || !btn) return;
+      const expanded = box.classList.toggle('expanded');
+      btn.classList.toggle('active', expanded);
+      btn.textContent = expanded ? '🗗 Collapse' : '⛶ Expand';
+      setTimeout(() => { if (leafletMap) leafletMap.invalidateSize(); }, 270);
+    };
+
+    window.toggleBuugZone = () => {
+      showBuugZone = !showBuugZone;
+      const btn = document.getElementById('btnZoneToggle');
+      if (btn) btn.classList.toggle('active', showBuugZone);
+      if (leafletMap && buugZoneLayer) {
+        if (showBuugZone) buugZoneLayer.addTo(leafletMap);
+        else leafletMap.removeLayer(buugZoneLayer);
+      }
+    };
+
+    window.toggleHotspots = () => {
+      showHotspots = !showHotspots;
+      const btn = document.getElementById('btnHotspotToggle');
+      if (btn) btn.classList.toggle('active', showHotspots);
+      render();
+    };
+
+    window.setMapStatusFilter = (status) => {
+      mapStatusFilter = status;
+      document.getElementById('mapStatusAll')?.classList.toggle('active', status === 'all');
+      document.getElementById('mapStatusPending')?.classList.toggle('active', status === 'pending');
+      document.getElementById('mapStatusProgress')?.classList.toggle('active', status === 'in-progress');
+      document.getElementById('mapStatusResolved')?.classList.toggle('active', status === 'resolved');
+      render();
+    };
+
+    window.fitAllMapPins = () => {
+      if (!leafletMap) return;
+      if (lastPinCoords.length > 0) {
+        leafletMap.fitBounds([[MENRO_BASE.lat, MENRO_BASE.lng], ...lastPinCoords], { padding: [55, 55], maxZoom: 15 });
+      } else {
+        leafletMap.setView([MENRO_BASE.lat, MENRO_BASE.lng], 13, { animate: true });
+      }
+    };
+
+    window.centerMenroHall = () => {
+      if (!leafletMap) return;
+      leafletMap.setView([MENRO_BASE.lat, MENRO_BASE.lng], 15, { animate: true });
+      if (menroMarker) menroMarker.openPopup();
+    };
+
+    window.focusReportOnMap = (id) => {
+      const entry = markerMap[id];
+      if (!entry || !leafletMap) return;
+      document.getElementById('mapBox')?.scrollIntoView({ behavior: 'smooth' });
+      setTimeout(() => {
+        leafletMap.setView([entry.lat, entry.lng], 16, { animate: true });
+        entry.marker.openPopup();
+      }, 280);
+    };
+
+    window.quickFilterStatus = (status) => {
+      const sel = document.getElementById('statusFilter');
+      if (!sel) return;
+      sel.value = (sel.value === status && status !== 'all') ? 'all' : status;
+      render();
+    };
+
+    window.quickFilterType = (type) => {
+      const sel = document.getElementById('typeFilter');
+      if (!sel) return;
+      sel.value = (sel.value === type && type !== 'all') ? 'all' : type;
+      render();
+    };
+
+    window.flyToTopHotspot = () => {
+      const target = window.__topHotspotLoc;
+      if (!target) return;
+      const match = currentFilteredReports.find((r) => (r.location || '').trim() === target && markerMap[r.id]);
+      if (match) focusReportOnMap(match.id);
+    };
+
+    function getReportCoords(r) {
+      const lat = Number(r.coords?.latitude);
+      const lng = Number(r.coords?.longitude);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return null;
+      const rawAccuracy = r.coords?.accuracyMeters;
+      const accuracyMeters = typeof rawAccuracy === 'number' && Number.isFinite(rawAccuracy)
+        ? rawAccuracy
+        : null;
+      return {
+        lat,
+        lng,
+        accuracyMeters,
+        approx: accuracyMeters !== null && accuracyMeters > 50,
+      };
+    }
+
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : null);
+    const formatDate = (ts) => (ts?.toDate ? ts.toDate().toLocaleString() : "");
+
+    window.login = () => {
+      const email = document.getElementById("email").value;
+      const password = document.getElementById("password").value;
+      signInWithEmailAndPassword(auth, email, password)
+        .catch(err => document.getElementById("loginError").textContent = err.message);
+    };
+
+    window.logout = () => signOut(auth);
+    window.importAdvisoryDocx = async (event) => {
+      const file = event.target.files?.[0]; if (!file) return;
+      const status = document.getElementById("advStatus");
+      if (!file.name.toLowerCase().endsWith(".docx")) { status.textContent = "Please choose a .docx Word document."; event.target.value = ""; return; }
+      try { const result = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() }); document.getElementById("advBody").value = result.value.trim(); status.textContent = "Word text imported. Review and edit it before publishing."; }
+      catch { status.textContent = "Could not read this Word document. Please paste its text into the editor."; }
+    };
+    const announcementValues = () => ({ type: document.getElementById("advType").value, advisoryNo: document.getElementById("advNo").value.trim(), date: document.getElementById("advDate").value, affectedArea: document.getElementById("advArea").value.trim(), issuedBy: document.getElementById("advIssuer").value.trim() || "MENRO Buug", title: document.getElementById("advTitle").value.trim(), body: document.getElementById("advBody").value.trim() });
+    async function saveAdvisory(status) {
+      const a = announcementValues();
+      if (!a.title || !a.body) { document.getElementById("advStatus").textContent = "Add a title and message first."; return; }
+      const button = document.getElementById("advPublish"); button.disabled = true;
+      try { await addDoc(collection(db, "announcements"), { ...a, status, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }); document.getElementById("advStatus").textContent = status === "active" ? "Advisory published." : "Draft saved."; if (status === "active") { ["advNo","advArea","advTitle","advBody"].forEach(id => document.getElementById(id).value = ""); } }
+      catch (e) { document.getElementById("advStatus").textContent = "Could not save advisory: " + e.message; }
+      finally { button.disabled = false; }
+    }
+    window.publishAnnouncement = () => saveAdvisory("active");
+    window.saveAnnouncementDraft = () => saveAdvisory("draft");
+
+    window.renderCitizenAccounts = () => {
+      const body = document.getElementById("accountMonitorRows");
+      if (!body) return;
+      const term = (document.getElementById("accountMonitorSearch")?.value || "").trim().toLowerCase();
+      const filter = document.getElementById("accountMonitorFilter")?.value || "all";
+      const visible = citizenAccounts.filter(({ data }) => {
+        const blocked = data.isBanned === true;
+        if (filter === "active" && blocked) return false;
+        if (filter === "blocked" && !blocked) return false;
+        const name = data.fullName || [data.firstName, data.middleName, data.lastName, data.suffix].filter(Boolean).join(" ") || "Name not provided";
+        const searchText = [name, data.email, data.phone, data.barangay, data.purok, data.address].filter(Boolean).join(" ").toLowerCase();
+        return !term || searchText.includes(term);
+      });
+      if (!visible.length) {
+        body.innerHTML = `<tr><td colspan="5" style="padding:20px;text-align:center;color:var(--text-secondary);">${citizenAccounts.length ? "No accounts match this filter." : "No citizen account records found."}</td></tr>`;
+        return;
+      }
+      body.innerHTML = visible.map(({ id, data }) => {
+        const name = data.fullName || [data.firstName, data.middleName, data.lastName, data.suffix].filter(Boolean).join(" ") || "Name not provided";
+        const place = [data.barangay, data.purok].filter(Boolean).join(" · ") || data.address || "Not provided";
+        const blocked = data.isBanned === true;
+        return `<tr style="border-top:1px solid var(--border);">
+          <td style="padding:11px 12px;font-size:13px;font-weight:700;">${esc(name)}<div style="font-size:11px;font-weight:400;color:var(--text-secondary);">UID: ${esc(id)}</div></td>
+          <td style="padding:11px 12px;font-size:12px;">${esc(data.email || "No email")}<div style="color:var(--text-secondary);">${esc(data.phone || "No phone")}</div></td>
+          <td style="padding:11px 12px;font-size:12px;">${esc(place)}</td>
+          <td style="padding:11px 12px;"><span style="display:inline-block;padding:4px 9px;border-radius:20px;font-size:11px;font-weight:700;background:${blocked ? "#FEE2E2" : "var(--green-soft)"};color:${blocked ? "#B91C1C" : "var(--green-dark)"};">${blocked ? "Blocked" : "Active"}</span></td>
+          <td style="padding:11px 12px;"><button type="button" data-account-uid="${esc(id)}" data-account-action="${blocked ? "unblock" : "block"}" class="btn-pill-soft" style="${blocked ? "background:var(--green);color:#fff;" : "background:#FEE2E2;color:#B91C1C;"}">${blocked ? "Restore access" : "Block reporting"}</button></td>
+        </tr>`;
+      }).join("");
+    };
+
+    async function loadCitizenAccountMonitor(user) {
+      const access = document.getElementById("accountMonitorAccess");
+      const tools = document.getElementById("accountMonitorTools");
+      const count = document.getElementById("accountMonitorCount");
+      tools.style.display = "none";
+      accountMonitorAdmin = null;
+      citizenAccounts = [];
+      if (unsubscribeCitizenAccounts) { unsubscribeCitizenAccounts(); unsubscribeCitizenAccounts = null; }
+      if (unsubscribeModerationLogs) { unsubscribeModerationLogs(); unsubscribeModerationLogs = null; }
+      access.textContent = "Checking approved MENRO access…";
+      count.textContent = "Checking access…";
+      try {
+        const roleSnapshot = await getDoc(doc(db, "fleetAdmins", user.uid));
+        if (auth.currentUser?.uid !== user.uid) return;
+        const role = roleSnapshot.exists() ? roleSnapshot.data() : null;
+        if (!role || role.active !== true || role.role !== "admin") {
+          access.textContent = "Account monitoring is limited to approved MENRO administrators.";
+          count.textContent = "Restricted";
+          return;
+        }
+        accountMonitorAdmin = user;
+        access.textContent = "Approved MENRO administrator. Profile details are visible only to authorized dashboard admins.";
+        tools.style.display = "block";
+        unsubscribeCitizenAccounts = onSnapshot(collection(db, "users"), (snapshot) => {
+          if (auth.currentUser?.uid !== user.uid) return;
+          citizenAccounts = snapshot.docs.map((item) => ({ id: item.id, data: item.data() }));
+          count.textContent = `${citizenAccounts.length} account${citizenAccounts.length === 1 ? "" : "s"}`;
+          window.renderCitizenAccounts();
+        }, (error) => {
+          access.textContent = "Could not load citizen accounts. Deploy the matching Firestore rules and confirm the /users collection exists.";
+          count.textContent = "Unavailable";
+          console.error("Citizen account listener failed:", error);
+        });
+        const historyQuery = query(collection(db, "accountModerationLogs"), orderBy("createdAt", "desc"), limit(10));
+        unsubscribeModerationLogs = onSnapshot(historyQuery, (snapshot) => {
+          const history = document.getElementById("accountModerationHistory");
+          history.innerHTML = snapshot.docs.length ? snapshot.docs.map((item) => {
+            const entry = item.data();
+            const action = entry.action === "blocked" ? "blocked" : "restored access for";
+            return `<div style="padding:6px 0;border-top:1px solid var(--border);">${esc(entry.changedByEmail || entry.changedBy)} ${action} account ${esc(entry.targetUid)} <span style="opacity:.8">· ${esc(formatDate(entry.createdAt))}</span></div>`;
+          }).join("") : "No moderation activity yet.";
+        }, (error) => {
+          document.getElementById("accountModerationHistory").textContent = "Moderation history is unavailable until matching Firestore rules are deployed.";
+          console.error("Moderation history listener failed:", error);
+        });      } catch (error) {
+        if (auth.currentUser?.uid !== user.uid) return;
+        access.textContent = "Could not check MENRO permissions. Confirm this account is active in fleetAdmins.";
+        count.textContent = "Unavailable";
+        console.error("Citizen account access check failed:", error);
+      }
+    }
+
+    document.addEventListener("click", async (event) => {
+      const button = event.target instanceof Element ? event.target.closest("[data-account-uid][data-account-action]") : null;
+      if (!button || !accountMonitorAdmin) return;
+      const uid = button.dataset.accountUid;
+      const blocking = button.dataset.accountAction === "block";
+      if (!uid || !window.confirm(`${blocking ? "Block" : "Restore access for"} this citizen's GreenGuard reporting account?`)) return;
+      button.disabled = true;
+      try {
+        const batch = writeBatch(db);
+        batch.update(doc(db, "users", uid), {
+          isBanned: blocking,
+          moderationUpdatedAt: serverTimestamp(),
+          moderationUpdatedBy: accountMonitorAdmin.uid,
+        });
+        batch.set(doc(collection(db, "accountModerationLogs")), {
+          targetUid: uid,
+          action: blocking ? "blocked" : "restored",
+          changedBy: accountMonitorAdmin.uid,
+          changedByEmail: accountMonitorAdmin.email || "",
+          createdAt: serverTimestamp(),
+        });
+        await batch.commit();
+      } catch (error) {
+        window.alert(`Could not update this account. Check Firestore rules. ${error.message}`);
+        button.disabled = false;
+      }
+    });
+    onAuthStateChanged(auth, (user) => {
+      document.getElementById("login").style.display = user ? "none" : "block";
+      document.getElementById("dashboard").style.display = user ? "block" : "none";
+      if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+      if (unsubscribeCitizenAccounts) { unsubscribeCitizenAccounts(); unsubscribeCitizenAccounts = null; }
+      if (unsubscribeModerationLogs) { unsubscribeModerationLogs(); unsubscribeModerationLogs = null; }
+      accountMonitorAdmin = null;
+      citizenAccounts = [];
+      if (user) {
+        initMap();
+        loadReports();
+        loadCitizenAccountMonitor(user);
+        // Request desktop notification permission
+        if ('Notification' in window && Notification.permission === 'default') {
+          Notification.requestPermission();
+        }
+      } else {
+        allReports = [];
+      }
+    });
+
+    function initMap() {
+      if (leafletMap) return;
+
+      // 100% Free, No-API-Key Map Tile Providers (verified for Buug, Zamboanga Sibugay)
+      const topoLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, OpenStreetMap',
+        maxZoom: 18
+      });
+
+      const osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19
+      });
+
+      const communityLayer = L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors, Humanitarian style',
+        maxZoom: 19
+      });
+
+      const satelliteImagery = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri',
+        maxZoom: 18
+      });
+      const satelliteRoads = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 18,
+        opacity: 0.78
+      });
+      const satelliteLabels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 18
+      });
+      const satelliteHybrid = L.layerGroup([satelliteImagery, satelliteRoads, satelliteLabels]);
+
+      leafletMap = L.map('map', {
+        center: [MENRO_BASE.lat, MENRO_BASE.lng],
+        zoom: 13,
+        layers: [topoLayer]
+      });
+
+      const baseMaps = {
+        "🌿 Buug Terrain": topoLayer,
+        "🗺️ OpenStreetMap": osmLayer,
+        "🏡 Community Street": communityLayer,
+        "🛰️ Satellite + Labels": satelliteHybrid
+      };
+      L.control.layers(baseMaps, null, { position: 'topright' }).addTo(leafletMap);
+      L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(leafletMap);
+
+      buugZoneLayer = L.circle([7.7333, 123.0667], {
+        radius: 15000,
+        color: '#2E5A40',
+        weight: 2,
+        dashArray: '8 6',
+        fillColor: '#2E5A40',
+        fillOpacity: 0.04
+      });
+      if (showBuugZone) buugZoneLayer.addTo(leafletMap);
+
+      hotspotsLayer = L.layerGroup().addTo(leafletMap);
+      markersLayer = L.layerGroup().addTo(leafletMap);
+
+      // Add permanent MENRO Municipal Hall Central Dispatch marker
+      addMenroBaseMarker();
+    }
+
+    function addMenroBaseMarker() {
+      if (!leafletMap || menroMarker) return;
+      const icon = L.divIcon({
+        className: 'custom-pin-wrap',
+        html: `<div class="custom-pin pin-menro" title="MENRO Municipal Base Station">🏛️</div>`,
+        iconSize: [36, 36],
+        iconAnchor: [18, 18]
+      });
+      menroMarker = L.marker([MENRO_BASE.lat, MENRO_BASE.lng], { icon, zIndexOffset: 1000 }).addTo(leafletMap);
+      menroMarker.bindPopup(`
+        <div style="font-size:13px; max-width:230px;">
+          <b style="color:#1E3A8A;">🏛️ Buug Municipal Hall (provisional)</b><br/>
+          <span style="color:#666; font-size:12px;">Poblacion, Buug, Zamboanga Sibugay</span>
+          <p style="margin:6px 0 0; font-size:11px; color:#15803D; font-weight:600;">
+            Central Sanitation Dispatch & Waste Fleet Origin
+          </p>
+        </div>
+      `);
+    }
+
+    window.clearActiveRoute = () => {
+      if (activeRouteLayers && activeRouteLayers.length > 0) {
+        activeRouteLayers.forEach((layer) => {
+          if (leafletMap && layer) leafletMap.removeLayer(layer);
+        });
+        activeRouteLayers = [];
+      }
+      currentRouteInfo = null;
+      const hud = document.getElementById("routeHud");
+      if (hud) hud.style.display = "none";
+    };
+
+    function haversineDistance(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    }
+
+    window.drawRouteToReport = async (destLat, destLng, destName, shouldScroll = true) => {
+      if (!leafletMap || !destLat || !destLng) return null;
+
+      clearActiveRoute();
+      addMenroBaseMarker();
+
+      if (shouldScroll) {
+        document.getElementById("mapBox").scrollIntoView({ behavior: 'smooth' });
+      }
+
+      let distanceKm = null;
+      let durationMins = null;
+      let latlngs = [];
+      let isRoadRoute = true;
+
+      try {
+        const url = `https://router.project-osrm.org/route/v1/driving/${MENRO_BASE.lng},${MENRO_BASE.lat};${destLng},${destLat}?overview=full&geometries=geojson`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("OSRM error " + res.status);
+        const data = await res.json();
+
+        if (data.code === "Ok" && data.routes && data.routes.length > 0) {
+          const r0 = data.routes[0];
+          distanceKm = (r0.distance / 1000).toFixed(1);
+          durationMins = Math.max(1, Math.round(r0.duration / 60));
+          latlngs = r0.geometry.coordinates.map((c) => [c[1], c[0]]);
+        } else {
+          throw new Error("Route not found");
+        }
+      } catch (e) {
+        console.warn("OSRM road routing unavailable:", e);
+        const directKm = haversineDistance(MENRO_BASE.lat, MENRO_BASE.lng, destLat, destLng);
+        distanceKm = directKm.toFixed(1);
+        durationMins = null;
+        isRoadRoute = false;
+        latlngs = [
+          [MENRO_BASE.lat, MENRO_BASE.lng],
+          [destLat, destLng]
+        ];
+      }
+
+      // A straight line is only a distance reference; never label it as a road route.
+      const casing = isRoadRoute ? L.polyline(latlngs, {
+        color: '#FFFFFF', weight: 9, opacity: 0.95, lineCap: 'round', lineJoin: 'round'
+      }).addTo(leafletMap) : null;
+      const routeLine = L.polyline(latlngs, {
+        color: isRoadRoute ? '#0284C7' : '#D97706',
+        weight: isRoadRoute ? 5 : 4,
+        opacity: 1,
+        dashArray: isRoadRoute ? null : '8 8',
+        lineCap: 'round',
+        lineJoin: 'round'
+      }).addTo(leafletMap);
+
+      if (casing) activeRouteLayers.push(casing);
+      activeRouteLayers.push(routeLine);
+
+      // Auto-fit bounds with comfortable padding so both MENRO HQ & the report are clearly seen
+      const allPoints = [[MENRO_BASE.lat, MENRO_BASE.lng], [destLat, destLng], ...latlngs];
+      leafletMap.fitBounds(L.latLngBounds(allPoints), { padding: [70, 70], maxZoom: 16 });
+
+      // Update HUD banner
+      document.getElementById("routeDestName").textContent = destName || "Report Site";
+      document.getElementById("routeDistance").textContent = distanceKm;
+      document.getElementById("routeDuration").textContent = durationMins ?? "";
+      document.getElementById("routeDistanceKind").textContent = isRoadRoute ? "road route" : "straight-line only";
+      document.getElementById("routeDurationBadge").style.display = isRoadRoute ? "" : "none";
+      document.getElementById("routeRoutingStatus").textContent = isRoadRoute ? "🛣️ Road route" : "⚠️ Road route unavailable";
+      document.getElementById("routeGmapsNav").href = `https://www.google.com/maps/dir/?api=1&origin=${MENRO_BASE.lat},${MENRO_BASE.lng}&destination=${destLat},${destLng}`;
+      document.getElementById("routeHud").style.display = "flex";
+
+      currentRouteInfo = { distanceKm, durationMins, destLat, destLng, destName, isRoadRoute };
+      return currentRouteInfo;
+    };
+
+    window.routeToReportById = (id, lat, lng, shouldScroll = true) => {
+      const r = allReports.find((x) => x.id === id);
+      return drawRouteToReport(lat, lng, r?.location || "Buug", shouldScroll);
+    };
+
+    let isInitialLoad = true;
+
+    function playNotificationSound() {
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(587.33, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.15);
+        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.55);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.55);
+      } catch (e) {
+        console.log("Audio notification note:", e);
+      }
+    }
+
+    let originalTitle = document.title;
+    let titleFlashInterval = null;
+    let unreadReportCount = 0;
+
+    // Stop flashing when user focuses the tab
+    window.addEventListener('focus', () => {
+      if (titleFlashInterval) {
+        clearInterval(titleFlashInterval);
+        titleFlashInterval = null;
+      }
+      unreadReportCount = 0;
+      document.title = originalTitle;
+    });
+
+    function sendDesktopNotification(report) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const cat = report.wasteType || 'General Waste';
+      const loc = report.location || 'Buug Municipal Area';
+      const id = report.id;
+
+      const notif = new Notification('🚨 GreenGuard: New Waste Report!', {
+        body: '📍 ' + loc + '\n🏷️ Category: ' + cat,
+        icon: 'https://img.icons8.com/emoji/96/recycling-symbol.png',
+        tag: 'greenguard-report-' + id,
+        requireInteraction: true,
+      });
+
+      notif.onclick = () => {
+        window.focus();
+        notif.close();
+        if (window.openReport) window.openReport(id);
+      };
+
+      // Auto close after 10 seconds
+      setTimeout(() => notif.close(), 10000);
+    }
+
+    function flashTabTitle(report) {
+      unreadReportCount++;
+      if (titleFlashInterval) clearInterval(titleFlashInterval);
+      let showAlert = true;
+      titleFlashInterval = setInterval(() => {
+        document.title = showAlert
+          ? '(' + unreadReportCount + ') 🚨 New Report! — GreenGuard'
+          : originalTitle;
+        showAlert = !showAlert;
+      }, 1000);
+    }
+
+    function showCitizenVerifiedNotification(report) {
+      playNotificationSound();
+
+      // Desktop browser notification
+      if ('Notification' in window && Notification.permission === 'granted') {
+        const loc = report.location || 'Buug Municipal Area';
+        const notif = new Notification('⭐ Site Verified Clean by Resident!', {
+          body: '📍 ' + loc + '\n✅ The citizen personally visited and confirmed the cleanup is complete.',
+          icon: 'https://img.icons8.com/emoji/96/recycling-symbol.png',
+          tag: 'greenguard-verified-' + report.id,
+          requireInteraction: false,
+        });
+        notif.onclick = () => {
+          window.focus();
+          notif.close();
+          if (window.openReport) window.openReport(report.id);
+        };
+        setTimeout(() => notif.close(), 8000);
+      }
+
+      // Flash tab title
+      if (titleFlashInterval) clearInterval(titleFlashInterval);
+      let show = true;
+      titleFlashInterval = setInterval(() => {
+        document.title = show ? '⭐ Site Verified Clean! — GreenGuard' : originalTitle;
+        show = !show;
+      }, 1000);
+
+      // In-dashboard green toast popup
+      const container = document.getElementById('liveNotificationContainer');
+      if (!container) return;
+      const toast = document.createElement('div');
+      toast.className = 'live-toast-alert';
+      toast.style.borderColor = '#10B981';
+      toast.style.boxShadow = '0 10px 30px rgba(0,0,0,0.45), 0 0 15px rgba(16,185,129,0.25)';
+      const loc = report.location || 'Buug Municipal Area';
+      toast.innerHTML =
+        '<div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">' +
+          '<div style="display:flex; align-items:center; gap:8px;">' +
+            '<span style="width:8px;height:8px;border-radius:50%;background:#10B981;display:inline-block;box-shadow:0 0 8px #10B981;"></span>' +
+            '<span style="font-size:11px; font-weight:800; color:#10B981; text-transform:uppercase; letter-spacing:0.8px;">⭐ Citizen Verification</span>' +
+          '</div>' +
+          '<button type="button" class="live-toast-close" title="Dismiss">✕</button>' +
+        '</div>' +
+        '<div style="font-size:14px; font-weight:800; color:#F6F4EC; margin-bottom:4px;">Resident Verified Site is Clean!</div>' +
+        '<div style="font-size:12px; color:#95AFA0; margin-bottom:4px;">📍 ' + esc(loc) + ' — Personally inspected and confirmed clean.</div>' +
+        '<div style="font-size:11px; color:#95AFA0; margin-bottom:12px;">🕒 ' + esc(formatDate(report.timestamp) || new Date().toLocaleString()) + '</div>' +
+        '<div style="display:flex; gap:8px;">' +
+          '<button type="button" class="live-toast-view-btn" style="flex:1; background:#10B981; color:#0F241A; border:none; padding:8px 12px; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer;">🔍 View Report</button>' +
+          '<button type="button" class="live-toast-dismiss-btn" style="background:rgba(255,255,255,0.08); color:#95AFA0; border:none; padding:8px 12px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer;">Dismiss</button>' +
+        '</div>';
+
+      const removeToast = () => {
+        toast.style.animation = 'toastSlideOut 0.3s forwards ease-in';
+        setTimeout(() => toast.remove(), 320);
+      };
+      toast.querySelector('.live-toast-close').onclick = removeToast;
+      toast.querySelector('.live-toast-dismiss-btn').onclick = removeToast;
+      toast.querySelector('.live-toast-view-btn').onclick = () => {
+        removeToast();
+        markNotifRead(report.id);
+        if (window.openReport) window.openReport(report.id);
+      };
+      container.appendChild(toast);
+    }
+
+    function showNewReportNotification(report) {
+      playNotificationSound();
+      sendDesktopNotification(report);
+      flashTabTitle(report);
+      const container = document.getElementById("liveNotificationContainer");
+      if (!container) return;
+
+      const toast = document.createElement("div");
+      toast.className = "live-toast-alert";
+      const cat = report.wasteType || "General Waste";
+      const loc = report.location || "Buug Municipal Area";
+      const id = report.id;
+
+      toast.innerHTML =
+        '<div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">' +
+          '<div style="display:flex; align-items:center; gap:8px;">' +
+            '<span class="live-toast-pulse"></span>' +
+            '<span style="font-size:11px; font-weight:800; color:#F59E0B; text-transform:uppercase; letter-spacing:0.8px;">🚨 Live MENRO Alert</span>' +
+          '</div>' +
+          '<button type="button" class="live-toast-close" title="Dismiss">✕</button>' +
+        '</div>' +
+        '<div style="font-size:14px; font-weight:800; color:#F6F4EC; margin-bottom:4px;">New Citizen Waste Report!</div>' +
+        '<div style="font-size:12px; color:#95AFA0; margin-bottom:2px;">📍 <b>Location:</b> ' + esc(loc) + '</div>' +
+        '<div style="font-size:12px; color:#95AFA0; margin-bottom:2px;">🏷️ <b>Category:</b> <span style="background:rgba(245,158,11,0.2); color:#FBBF24; padding:2px 8px; border-radius:6px; font-weight:700; font-size:11px;">' + esc(cat) + '</span></div>' +
+        '<div style="font-size:11px; color:#95AFA0; margin-bottom:12px;">🕒 <b>Sent:</b> ' + esc(formatDate(report.timestamp) || new Date().toLocaleString()) + '</div>' +
+        '<div style="display:flex; gap:8px;">' +
+          '<button type="button" class="live-toast-view-btn" style="flex:1; background:#10B981; color:#0F241A; border:none; padding:8px 12px; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:4px;">🔍 View & Inspect</button>' +
+          '<button type="button" class="live-toast-dismiss-btn" style="background:rgba(255,255,255,0.08); color:#95AFA0; border:none; padding:8px 12px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer;">Dismiss</button>' +
+        '</div>';
+
+      const removeToast = () => {
+        toast.style.animation = "toastSlideOut 0.3s forwards ease-in";
+        setTimeout(() => toast.remove(), 320);
+      };
+
+      toast.querySelector(".live-toast-close").onclick = removeToast;
+      toast.querySelector(".live-toast-dismiss-btn").onclick = removeToast;
+      toast.querySelector(".live-toast-view-btn").onclick = () => {
+        removeToast();
+        markNotifRead(id);
+        if (window.openReport) window.openReport(id);
+      };
+
+      container.appendChild(toast);
+    }
+
+    function loadReports() {
+      const q = query(collection(db, "reports"), orderBy("timestamp", "desc"));
+      unsubscribe = onSnapshot(q, (snapshot) => {
+        if (isInitialLoad) {
+          allReports = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+          isInitialLoad = false;
+          render();
+          return;
+        }
+
+        // Track previous state for change detection
+        const prevReportsMap = {};
+        allReports.forEach(r => { prevReportsMap[r.id] = r; });
+
+        snapshot.docChanges().forEach((change) => {
+          if (change.type === "added") {
+            const newDoc = { id: change.doc.id, ...change.doc.data() };
+            if (!newDoc.deleted) {
+              showNewReportNotification(newDoc);
+            }
+          }
+
+          if (change.type === "modified") {
+            const updated = { id: change.doc.id, ...change.doc.data() };
+            const prev = prevReportsMap[change.doc.id];
+
+            // ⭐ Citizen just verified the site is clean!
+            if (updated.citizenConfirmed && (!prev || !prev.citizenConfirmed)) {
+              showCitizenVerifiedNotification(updated);
+            }
+          }
+        });
+
+        allReports = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        render();
+      }, (err) => console.error("Error loading reports:", err));
+    }
+
+    let currentFilteredReports = [];
+
+    function getJsDate(ts) {
+      if (!ts) return null;
+      if (ts.toDate && typeof ts.toDate === 'function') return ts.toDate();
+      if (ts.seconds) return new Date(ts.seconds * 1000);
+      if (typeof ts === 'string' || typeof ts === 'number') {
+        const d = new Date(ts);
+        return isNaN(d.getTime()) ? null : d;
+      }
+      return null;
+    }
+
+    let currentTimeGrain = 'presets';
+    let activeMonthIndex = new Date().getMonth();
+    const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+    window.setTimeGrain = (grain) => {
+      currentTimeGrain = grain;
+      document.querySelectorAll('.grain-btn').forEach(b => b.classList.remove('active'));
+      const activeBtn = document.getElementById(
+        grain === 'presets' ? 'grainPresets' :
+        grain === 'weekly' ? 'grainWeekly' :
+        grain === 'monthly' ? 'grainMonthly' : 'grainYearly'
+      );
+      if (activeBtn) activeBtn.classList.add('active');
+
+      document.getElementById('grainViewPresets').style.display = (grain === 'presets') ? 'flex' : 'none';
+      document.getElementById('grainViewWeekly').style.display = (grain === 'weekly') ? 'flex' : 'none';
+      document.getElementById('grainViewMonthly').style.display = (grain === 'monthly') ? 'flex' : 'none';
+      document.getElementById('grainViewYearly').style.display = (grain === 'yearly') ? 'flex' : 'none';
+
+      if (grain === 'presets') {
+        setDatePreset('all');
+      } else if (grain === 'weekly') {
+        initWeeklyGrain();
+      } else if (grain === 'monthly') {
+        initMonthlyGrain();
+      } else if (grain === 'yearly') {
+        initYearlyGrain();
+      }
+    };
+
+    function updatePeriodBadge(label) {
+      const b = document.getElementById("activePeriodBadge");
+      if (b) b.textContent = label;
+    }
+
+    function getAvailableYears() {
+      const currentYear = new Date().getFullYear();
+      const years = new Set([currentYear, currentYear - 1, currentYear - 2]);
+      if (allReports && allReports.length > 0) {
+        allReports.forEach(r => {
+          const d = getJsDate(r.timestamp);
+          if (d) years.add(d.getFullYear());
+        });
+      }
+      return Array.from(years).sort((a, b) => b - a);
+    }
+
+    // 🗓️ Monthly Explorer
+    function initMonthlyGrain() {
+      const now = new Date();
+      const currentYear = now.getFullYear();
+      activeMonthIndex = now.getMonth();
+
+      const ySelect = document.getElementById("monthlyYearSelect");
+      if (ySelect && ySelect.options.length === 0) {
+        ySelect.innerHTML = `
+          <option value="${currentYear}">${currentYear}</option>
+          <option value="${currentYear - 1}">${currentYear - 1}</option>
+          <option value="${currentYear - 2}">${currentYear - 2}</option>
+        `;
+      }
+
+      const container = document.getElementById("monthPillsContainer");
+      if (container) {
+        container.innerHTML = MONTH_ABBR.map((abbr, idx) => `
+          <button class="month-pill ${idx === activeMonthIndex ? 'active' : ''}" onclick="selectMonthPill(${idx})">${abbr}</button>
+
+
+        `).join('');
+      }
+
+      applyMonthlySelection();
+    }
+
+    window.onMonthlyYearChange = () => {
+      applyMonthlySelection();
+    };
+
+    window.selectMonthPill = (idx) => {
+      activeMonthIndex = idx;
+      document.querySelectorAll('.month-pill').forEach((p, i) => {
+        p.classList.toggle('active', i === idx);
+      });
+      applyMonthlySelection();
+    };
+
+    function applyMonthlySelection() {
+      const year = document.getElementById("monthlyYearSelect")?.value || new Date().getFullYear();
+      const mNum = activeMonthIndex + 1;
+      const mStr = String(mNum).padStart(2, '0');
+      const lastDay = new Date(year, mNum, 0).getDate();
+
+      const startInput = document.getElementById('dateStart');
+      const endInput = document.getElementById('dateEnd');
+      startInput.value = `${year}-${mStr}-01`;
+      endInput.value = `${year}-${mStr}-${String(lastDay).padStart(2, '0')}`;
+
+      updatePeriodBadge(`🗓️ Monthly Audit: ${MONTH_NAMES[activeMonthIndex]} ${year}`);
+      render();
+    }
+
+    // 📆 Weekly Explorer
+    function initWeeklyGrain() {
+      const now = new Date();
+      const currentYear = now.getFullYear();
+
+      const ySelect = document.getElementById("weeklyYearSelect");
+      if (ySelect && ySelect.options.length === 0) {
+        ySelect.innerHTML = `
+          <option value="${currentYear}">${currentYear}</option>
+          <option value="${currentYear - 1}">${currentYear - 1}</option>
+        `;
+      }
+
+      const mSelect = document.getElementById("weeklyMonthSelect");
+      if (mSelect) mSelect.value = String(now.getMonth());
+
+      populateWeeklySegments();
+    }
+
+    window.populateWeeklySegments = () => {
+      const year = parseInt(document.getElementById("weeklyYearSelect")?.value || new Date().getFullYear());
+      const mIndex = parseInt(document.getElementById("weeklyMonthSelect")?.value || new Date().getMonth());
+      const lastDay = new Date(year, mIndex + 1, 0).getDate();
+      const mStr = String(mIndex + 1).padStart(2, '0');
+      const mAbbr = MONTH_ABBR[mIndex];
+
+      const segSelect = document.getElementById("weekSegmentSelect");
+      if (!segSelect) return;
+
+      const segments = [
+        { label: `Week 1 (${mAbbr} 1 - 7)`, s: '01', e: '07' },
+        { label: `Week 2 (${mAbbr} 8 - 14)`, s: '08', e: '14' },
+        { label: `Week 3 (${mAbbr} 15 - 21)`, s: '15', e: '21' },
+        { label: `Week 4 (${mAbbr} 22 - 28)`, s: '22', e: '28' },
+        { label: `Week 5 (${mAbbr} 29 - ${lastDay})`, s: '29', e: String(lastDay).padStart(2, '0') },
+      ];
+
+      segSelect.innerHTML = segments.map((seg) => `
+        <option value="${year}-${mStr}-${seg.s}:${year}-${mStr}-${seg.e}">${seg.label}</option>
+      `).join('');
+
+      applyWeeklySegment();
+    };
+
+    window.applyWeeklySegment = () => {
+      const segVal = document.getElementById("weekSegmentSelect")?.value;
+      if (!segVal) return;
+
+      const [start, end] = segVal.split(':');
+      const startInput = document.getElementById('dateStart');
+      const endInput = document.getElementById('dateEnd');
+      startInput.value = start;
+      endInput.value = end;
+
+      const segText = document.getElementById("weekSegmentSelect")?.selectedOptions[0]?.text || '';
+      updatePeriodBadge(`📆 Weekly Audit: ${segText}`);
+      render();
+    };
+
+    // 🏛️ Yearly Explorer
+    function initYearlyGrain() {
+      const now = new Date();
+      const currentYear = now.getFullYear();
+
+      const ySelect = document.getElementById("yearlyYearSelect");
+      if (ySelect && ySelect.options.length === 0) {
+        ySelect.innerHTML = `
+          <option value="${currentYear}">${currentYear} Annual Overview</option>
+          <option value="${currentYear - 1}">${currentYear - 1} Annual Overview</option>
+          <option value="${currentYear - 2}">${currentYear - 2} Annual Overview</option>
+        `;
+      }
+      applyYearlySelect();
+    }
+
+    window.applyYearlySelect = () => {
+      const year = document.getElementById("yearlyYearSelect")?.value.split(' ')[0] || new Date().getFullYear();
+      const startInput = document.getElementById('dateStart');
+      const endInput = document.getElementById('dateEnd');
+      startInput.value = `${year}-01-01`;
+      endInput.value = `${year}-12-31`;
+
+      const summ = document.getElementById("yearlyOverviewSummary");
+      if (summ) summ.textContent = `(Jan 1 – Dec 31, ${year} Full Municipal Audit)`;
+      updatePeriodBadge(`🏛️ Annual Municipal Audit: Year ${year}`);
+      render();
+    };
+
+    window.setDatePreset = (preset) => {
+      document.querySelectorAll('.cal-btn').forEach(b => b.classList.remove('active'));
+      const btn = document.getElementById(
+        preset === 'all' ? 'calPresetAll' :
+        preset === 'today' ? 'calPresetToday' :
+        preset === '7d' ? 'calPreset7d' : 'calPresetMonth'
+      );
+      if (btn) btn.classList.add('active');
+
+      const startInput = document.getElementById('dateStart');
+      const endInput = document.getElementById('dateEnd');
+      const now = new Date();
+
+      if (preset === 'all') {
+        startInput.value = '';
+        endInput.value = '';
+        updatePeriodBadge('📅 Viewing: All Time');
+      } else if (preset === 'today') {
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        const todayStr = `${y}-${m}-${d}`;
+        startInput.value = todayStr;
+        endInput.value = todayStr;
+        updatePeriodBadge(`📅 Today (${todayStr})`);
+      } else if (preset === '7d') {
+        const past = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+        const y1 = past.getFullYear();
+        const m1 = String(past.getMonth() + 1).padStart(2, '0');
+        const d1 = String(past.getDate()).padStart(2, '0');
+        const y2 = now.getFullYear();
+        const m2 = String(now.getMonth() + 1).padStart(2, '0');
+        const d2 = String(now.getDate()).padStart(2, '0');
+        startInput.value = `${y1}-${m1}-${d1}`;
+        endInput.value = `${y2}-${m2}-${d2}`;
+        updatePeriodBadge(`📅 Past 7 Days`);
+      } else if (preset === 'month') {
+        const y1 = now.getFullYear();
+        const m1 = String(now.getMonth() + 1).padStart(2, '0');
+        const d2 = String(now.getDate()).padStart(2, '0');
+        startInput.value = `${y1}-${m1}-01`;
+        endInput.value = `${y1}-${m1}-${d2}`;
+        updatePeriodBadge(`📅 This Month (${MONTH_NAMES[now.getMonth()]})`);
+      }
+      render();
+    };
+
+    window.onCustomDateChange = () => {
+      document.querySelectorAll('.cal-btn').forEach(b => b.classList.remove('active'));
+      const s = document.getElementById('dateStart')?.value;
+      const e = document.getElementById('dateEnd')?.value;
+      updatePeriodBadge(`📅 Custom: ${s || 'Start'} to ${e || 'End'}`);
+      render();
+    };
+
+    window.resetDateFilter = () => {
+      setTimeGrain('presets');
+    };
+
+    window.exportReportsCSV = () => {
+      if (!currentFilteredReports || currentFilteredReports.length === 0) {
+        alert("No reports found to export for the selected date range and filters.");
+        return;
+      }
+
+      const headers = [
+        "Report Code",
+        "Report ID",
+        "Date Submitted",
+        "Waste Category",
+        "Location / Barangay",
+        "Resident Description",
+        "Status",
+        "Citizen Verified",
+        "MENRO Note",
+        "Latitude",
+        "Longitude"
+      ];
+
+      const rows = currentFilteredReports.map((r) => {
+        const d = getJsDate(r.timestamp);
+        const dateStr = d ? d.toLocaleString() : "";
+        const clean = (val) => `"${String(val ?? "").replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`;
+
+        return [
+          clean(r.reportCode || ""),
+          clean(r.id),
+          clean(dateStr),
+          clean(r.wasteType || "General"),
+          clean(r.location || "Buug"),
+          clean(r.message || ""),
+          clean(r.status || "pending"),
+          clean(r.citizenConfirmed ? "Yes (Verified Clean)" : "No"),
+          clean(r.adminMessage || ""),
+          clean(r.coords?.latitude || ""),
+          clean(r.coords?.longitude || "")
+        ].join(",");
+      });
+
+      const csvContent = "\uFEFF" + [headers.join(","), ...rows].join("\r\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const dStart = document.getElementById("dateStart")?.value;
+      const dEnd = document.getElementById("dateEnd")?.value;
+
+      let suffix = "All_Time";
+      if (currentTimeGrain === 'monthly') {
+        const y = document.getElementById("monthlyYearSelect")?.value || new Date().getFullYear();
+        suffix = `Monthly_${MONTH_NAMES[activeMonthIndex]}_${y}`;
+      } else if (currentTimeGrain === 'weekly') {
+        suffix = `Weekly_${dStart}_to_${dEnd}`;
+      } else if (currentTimeGrain === 'yearly') {
+        const y = document.getElementById("yearlyYearSelect")?.value.split(' ')[0] || new Date().getFullYear();
+        suffix = `Annual_${y}`;
+      } else if (dStart && dEnd) {
+        suffix = `${dStart}_to_${dEnd}`;
+      }
+
+      a.href = url;
+      a.download = `GreenGuard_Buug_Report_${suffix}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    };
+
+    window.setTab = (tab) => {
+      currentTab = tab;
+      document.getElementById("btnActiveTab").className = "tab-btn " + (tab === 'active' ? 'active' : '');
+      document.getElementById("btnTrashTab").className = "tab-btn " + (tab === 'trash' ? 'active' : '');
+      document.getElementById("mapBox").style.display = (tab === 'active') ? 'block' : 'none';
+      if (tab === 'active' && leafletMap) {
+        setTimeout(() => leafletMap.invalidateSize(), 60);
+      }
+      render();
+    };
+
+
+    // 🔔 Notification Bell History & Read State
+    const READ_NOTIFS_KEY = "greenguard_read_notifs";
+    let notifFilterMode = "unread";
+
+    window.setNotifFilter = (mode) => {
+      notifFilterMode = mode === "all" ? "all" : "unread";
+      document.getElementById("notifTabUnread")?.classList.toggle("active", notifFilterMode === "unread");
+      document.getElementById("notifTabAll")?.classList.toggle("active", notifFilterMode === "all");
+      renderNotificationBell();
+    };
+
+    function getReadNotifIds() {
+      try {
+        const raw = localStorage.getItem(READ_NOTIFS_KEY);
+        return new Set(raw ? JSON.parse(raw) : []);
+      } catch {
+        return new Set();
+      }
+    }
+
+    function saveReadNotifIds(set) {
+      try {
+        localStorage.setItem(READ_NOTIFS_KEY, JSON.stringify(Array.from(set)));
+      } catch {}
+    }
+
+    function markNotifRead(id) {
+      const readSet = getReadNotifIds();
+      readSet.add(id);
+      saveReadNotifIds(readSet);
+      renderNotificationBell();
+    }
+
+    window.markAllNotifsRead = () => {
+      const readSet = getReadNotifIds();
+      allReports.filter(r => r.deleted !== true).forEach(r => readSet.add(r.id));
+      saveReadNotifIds(readSet);
+      renderNotificationBell();
+    };
+
+    window.toggleNotifDropdown = (e) => {
+      if (e) e.stopPropagation();
+      const dd = document.getElementById("notifDropdown");
+      if (dd) {
+        dd.classList.toggle("open");
+        renderNotificationBell();
+      }
+    };
+
+    document.addEventListener("click", (e) => {
+      const wrap = document.getElementById("notifBellWrap");
+      const dd = document.getElementById("notifDropdown");
+      if (dd && wrap && !wrap.contains(e.target)) {
+        dd.classList.remove("open");
+      }
+    });
+
+    function renderNotificationBell() {
+      const bellBtn = document.getElementById("notifBellBtn");
+      const badge = document.getElementById("notifBellBadge");
+      const headerCount = document.getElementById("notifUnreadHeaderCount");
+      const listEl = document.getElementById("notifDropdownList");
+      if (!badge || !listEl) return;
+
+      const activeReports = allReports.filter(r => r.deleted !== true);
+      const readSet = getReadNotifIds();
+      const unreadReports = activeReports.filter(r => !readSet.has(r.id));
+
+      if (bellBtn) bellBtn.classList.toggle("has-unread", unreadReports.length > 0);
+
+      if (unreadReports.length > 0) {
+        badge.textContent = unreadReports.length > 99 ? "99+" : unreadReports.length;
+        badge.style.display = "flex";
+      } else {
+        badge.style.display = "none";
+      }
+
+      if (headerCount) headerCount.textContent = unreadReports.length;
+
+      if (activeReports.length === 0) {
+        listEl.innerHTML = '<div class="notif-empty">No reports yet 🌱</div>';
+        return;
+      }
+
+      const sourceList = notifFilterMode === "unread" ? unreadReports : activeReports;
+      if (sourceList.length === 0) {
+        listEl.innerHTML = '<div class="notif-empty">All caught up! No unread new reports 🎉</div>';
+        return;
+      }
+
+      const recent = sourceList.slice(0, 25);
+      listEl.innerHTML = recent.map(r => {
+        const isUnread = !readSet.has(r.id);
+        const icon = { General: '🍃', Mixed: '🗑️', Hazardous: '⚠️', Clinical: '⚕️' }[r.wasteType] || '🍃';
+        const statusLabel = r.status === 'resolved' ? 'Resolved' : r.status === 'in-progress' ? 'In Progress' : 'Pending';
+        const statusColor = r.status === 'resolved' ? '#10B981' : r.status === 'in-progress' ? '#3B82F6' : '#F59E0B';
+        const d = getJsDate(r.timestamp);
+        const dateStr = d ? d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Just now';
+        const reporterTag = r.userId ? r.userId.slice(-4).toUpperCase() : "----";
+
+        return `
+          <div class="notif-item ${isUnread ? 'unread' : ''}" onclick="onNotifItemClick('${esc(r.id)}')">
+            <div class="notif-dot ${isUnread ? '' : 'read'}"></div>
+            <div class="notif-item-body">
+              <div class="notif-item-title">
+                <span>${icon} ${esc(r.wasteType || 'General')} Waste ${isUnread ? '<span class="notif-new-pill">NEW</span>' : ''}</span>
+                <span style="font-size:10px; padding:2px 6px; border-radius:6px; background:${statusColor}22; color:${statusColor}; font-weight:800;">${statusLabel}</span>
+              </div>
+              <div class="notif-item-title" style="font-size:11px; font-weight:800; color:#0284C7; margin-bottom:2px;">
+                <span>${esc(r.reportCode || "—")}</span>
+                <span style="font-size:10px; color:var(--muted); font-family:monospace; font-weight:700;">···${esc(reporterTag)}</span>
+              </div>
+              <div class="notif-item-loc">📍 ${esc(r.location || 'Buug Municipal Area')}</div>
+              <div class="notif-item-time">🕒 ${esc(dateStr)}${r.citizenConfirmed ? ' • ⭐ Verified Clean' : ''}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.onNotifItemClick = (id) => {
+      markNotifRead(id);
+      const dd = document.getElementById("notifDropdown");
+      if (dd) dd.classList.remove("open");
+      if (window.openReport) window.openReport(id);
+    };
+
+    window.render = () => {
+      const active = allReports.filter((r) => r.deleted !== true);
+      const trash = allReports.filter((r) => r.deleted === true);
+
+      document.getElementById("activeCount").textContent = active.length;
+      document.getElementById("trashCount").textContent = trash.length;
+      const trashAllBtn = document.getElementById("btnTrashAll");
+      if (trashAllBtn) trashAllBtn.style.display = (currentTab === 'active' && active.length > 0) ? 'inline-flex' : 'none';
+      const restoreAllBtn = document.getElementById("btnRestoreAll");
+      if (restoreAllBtn) restoreAllBtn.style.display = (currentTab === 'trash' && trash.length > 0) ? 'inline-flex' : 'none';
+      const deleteAllBtn = document.getElementById("btnDeleteAll");
+      if (deleteAllBtn) deleteAllBtn.style.display = (currentTab === 'trash' && trash.length > 0) ? 'inline-flex' : 'none';
+      renderNotificationBell();
+
+      let list = (currentTab === 'trash') ? trash : active;
+      const search = (document.getElementById("searchInput")?.value || "").toLowerCase().trim();
+      const codeSearch = (document.getElementById("codeSearch")?.value || "").toUpperCase().trim();
+      const purokSearch = (document.getElementById("purokFilter")?.value || "").toLowerCase().trim();
+      const typeFilter = document.getElementById("typeFilter")?.value || "all";
+      const statusFilter = document.getElementById("statusFilter")?.value || "all";
+
+      // 📅 Calendar Date Range Filtering
+      const dateStartVal = document.getElementById("dateStart")?.value;
+      const dateEndVal = document.getElementById("dateEnd")?.value;
+      const startDate = dateStartVal ? new Date(dateStartVal + "T00:00:00") : null;
+      const endDate = dateEndVal ? new Date(dateEndVal + "T23:59:59") : null;
+
+      list = list.filter((r) => {
+        if (typeFilter !== 'all' && r.wasteType !== typeFilter) return false;
+        if (statusFilter !== 'all' && (r.status || 'pending') !== statusFilter) return false;
+        if (search) {
+          const matchLoc = (r.location || "").toLowerCase().includes(search);
+          const matchMsg = (r.message || "").toLowerCase().includes(search);
+          if (!matchLoc && !matchMsg) return false;
+        }
+        // 🔑 Report code search (e.g. GG-K7M4Q)
+        if (codeSearch && !(r.reportCode || "").toUpperCase().includes(codeSearch)) return false;
+        // 📍 Purok filter
+        if (purokSearch && !(r.location || "").toLowerCase().includes(purokSearch)) return false;
+        if (startDate || endDate) {
+          const rDate = getJsDate(r.timestamp);
+          if (rDate) {
+            if (startDate && rDate < startDate) return false;
+            if (endDate && rDate > endDate) return false;
+          }
+        }
+        return true;
+      });
+
+      currentFilteredReports = list;
+
+      const counts = { pending: 0, "in-progress": 0, resolved: 0 };
+      const typeCounts = { General: 0, Mixed: 0, Hazardous: 0, Clinical: 0 };
+      const locFreq = {};
+      list.forEach((r) => {
+        counts[r.status || 'pending'] = (counts[r.status || 'pending'] || 0) + 1;
+        const wt = typeCounts[r.wasteType] !== undefined ? r.wasteType : 'General';
+        typeCounts[wt]++;
+        const locKey = (r.location || '').trim();
+        if (locKey) locFreq[locKey] = (locFreq[locKey] || 0) + 1;
+      });
+
+      let topLoc = '—';
+      let topLocCount = 0;
+      for (const [k, v] of Object.entries(locFreq)) {
+        if (v > topLocCount) { topLoc = k; topLocCount = v; }
+      }
+      window.__topHotspotLoc = topLoc !== '—' ? topLoc : null;
+
+      // Update dynamic Bisaya greeting + date pill in hero
+      const hr = new Date().getHours();
+      const greetEl = document.getElementById('heroGreetingTitle');
+      if (greetEl) {
+        greetEl.textContent = (hr < 12 ? 'Maayong Buntag' : hr < 18 ? 'Maayong Adlaw' : 'Maayong Gabii') + ', MENRO Team';
+      }
+      const datePill = document.getElementById('heroDatePill');
+      if (datePill) {
+        datePill.textContent = new Date().toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) + ' • Buug LGU';
+      }
+
+      const clearRate = list.length > 0 ? Math.round((counts.resolved / list.length) * 100) : 0;
+      const ringRadius = 46;
+      const ringCirc = 2 * Math.PI * ringRadius;
+      const ringOffset = ringCirc * (1 - clearRate / 100);
+      const maxType = Math.max(typeCounts.General, typeCounts.Mixed, typeCounts.Hazardous, typeCounts.Clinical, 1);
+
+      const curStatusFilter = document.getElementById('statusFilter')?.value || 'all';
+      const curTypeFilter = document.getElementById('typeFilter')?.value || 'all';
+
+      const pillDefs = [
+        { key: 'General', short: 'Gen', count: typeCounts.General, color: '#00D09E', bg: '#B7EEDB' },
+        { key: 'Mixed', short: 'Mix', count: typeCounts.Mixed, color: '#0068FF', bg: '#6DB6FE' },
+        { key: 'Hazardous', short: 'Haz', count: typeCounts.Hazardous, color: '#D97706', bg: '#FDE68A' },
+        { key: 'Clinical', short: 'Clin', count: typeCounts.Clinical, color: '#DC2626', bg: '#FECACA' },
+      ];
+
+      const progressFillPct = Math.max(clearRate, 12);
+
+      document.getElementById("statsRow").innerHTML = `
+        <div class="bento-grid">
+          <div class="bento-card is-emerald-highlight">
+            <div class="bento-head">
+              <div>
+                <h3 class="bento-title">Cleanup Operations</h3>
+                <div class="bento-sub">Click any status tile to filter queue</div>
+              </div>
+              <span class="bento-tag">${(startDate || endDate) ? 'Filtered Period' : 'Live Overview'}</span>
+            </div>
+            <div class="ops-body">
+              <div class="ring-widget" title="Resolution Clear Rate">
+                <svg viewBox="0 0 112 112">
+                  <circle cx="56" cy="56" r="${ringRadius}" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="10"></circle>
+                  <circle cx="56" cy="56" r="${ringRadius}" fill="none" stroke="#0068FF" stroke-width="10" stroke-linecap="round"
+                    stroke-dasharray="${ringCirc.toFixed(1)}" stroke-dashoffset="${ringOffset.toFixed(1)}"></circle>
+                </svg>
+                <div class="ring-center">
+                  <div class="ring-pct">${clearRate}%</div>
+                  <div class="ring-lbl">Cleared</div>
+                </div>
+              </div>
+              <div class="ops-pills-grid">
+                <div class="stat-card ${curStatusFilter === 'all' ? 'is-active-filter' : ''}" onclick="quickFilterStatus('all')">
+                  <div><div class="num">${list.length}</div><div class="label">Total Cases</div></div>
+                  <span class="stat-dot-pill"></span>
+                </div>
+                <div class="stat-card is-pending ${curStatusFilter === 'pending' ? 'is-active-filter' : ''}" onclick="quickFilterStatus('pending')">
+                  <div><div class="num">${counts.pending}</div><div class="label">Pending</div></div>
+                  <span class="stat-dot-pill"></span>
+                </div>
+                <div class="stat-card is-progress ${curStatusFilter === 'in-progress' ? 'is-active-filter' : ''}" onclick="quickFilterStatus('in-progress')">
+                  <div><div class="num">${counts["in-progress"]}</div><div class="label">In Progress</div></div>
+                  <span class="stat-dot-pill"></span>
+                </div>
+                <div class="stat-card is-resolved ${curStatusFilter === 'resolved' ? 'is-active-filter' : ''}" onclick="quickFilterStatus('resolved')">
+                  <div><div class="num">${counts.resolved}</div><div class="label">Resolved</div></div>
+                  <span class="stat-dot-pill"></span>
+                </div>
+              </div>
+            </div>
+            <div class="finwise-progress-track" title="${clearRate}% of ${list.length} reported sites cleared">
+              <div class="finwise-progress-fill" style="width:${progressFillPct}%;">${clearRate}%</div>
+              <span class="finwise-progress-goal">${counts.resolved} / ${list.length} Cleared</span>
+            </div>
+          </div>
+
+          <div class="bento-card">
+            <div class="bento-head">
+              <div>
+                <h3 class="bento-title">Waste Composition</h3>
+                <div class="bento-sub">Click a category column to filter</div>
+              </div>
+              ${curTypeFilter !== 'all'
+                ? `<button type="button" class="btn-pill-soft" style="padding:4px 10px;font-size:11px;" onclick="quickFilterType('all')">Reset: ${esc(curTypeFilter)} ✕</button>`
+                : `<span class="bento-tag">${list.length} Cases</span>`}
+            </div>
+            <div class="chart-mint-well">
+              <div class="pill-bars-row">
+                ${pillDefs.map((p) => {
+                  const h = p.count > 0 ? Math.max(18, Math.round((p.count / maxType) * 68)) : 10;
+                  const activeCls = curTypeFilter === p.key ? 'is-active' : '';
+                  return `
+                    <div class="pill-bar-col ${activeCls}" onclick="quickFilterType('${p.key}')" title="Filter ${p.key} reports">
+                      <div class="pill-bar-count">${p.count}</div>
+                      <div class="pill-bar-well">
+                        <div class="pill-bar-fill" style="height:${h}px;background:${p.count > 0 ? p.color : p.bg};"></div>
+                      </div>
+                      <div class="pill-bar-label">${p.short}</div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+            <div class="hotspot-summary-strip">
+              <span style="color:var(--text-secondary);font-weight:600;">Most Reported: <b style="color:var(--text);">${esc(topLoc)}</b></span>
+              ${topLocCount > 0 ? `<span class="bento-tag" style="background:#6DB6FE;color:#052224;border-color:transparent;">${topLocCount} reports</span>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Update Map Pins & Hotspot Layer
+      if (markersLayer && currentTab === 'active') {
+        markersLayer.clearLayers();
+        if (hotspotsLayer) hotspotsLayer.clearLayers();
+        markerMap = {};
+        const pinCoords = [];
+        let exactGpsCount = 0;
+        let approxCount = 0;
+        let unpinnedCount = 0;
+
+        list.forEach((r) => {
+          const st = r.status || 'pending';
+          if (mapStatusFilter !== 'all' && st !== mapStatusFilter) return;
+
+          const coord = getReportCoords(r);
+          if (!coord) {
+            unpinnedCount++;
+            return;
+          }
+
+          if (coord.approx) approxCount++;
+          else exactGpsCount++;
+
+          const { lat, lng, approx, accuracyMeters } = coord;
+          pinCoords.push([lat, lng]);
+          const iconSymbol = { General: '🍃', Mixed: '🗑️', Hazardous: '⚠️', Clinical: '⚕️' }[r.wasteType] || '🍃';
+          const isUrgent = st === 'pending' && (r.wasteType === 'Hazardous' || r.wasteType === 'Clinical');
+          const statusRing = `status-ring-${esc(st)}`;
+          const icon = L.divIcon({
+            className: 'custom-pin-wrap',
+            html: `<div class="custom-pin pin-${esc(r.wasteType || 'General')} ${statusRing} ${isUrgent ? 'pin-urgent' : ''}">${iconSymbol}</div>`,
+            iconSize: [36, 36],
+            iconAnchor: [18, 18]
+          });
+
+          const marker = L.marker([lat, lng], { icon }).addTo(markersLayer);
+          markerMap[r.id] = { marker, lat, lng };
+
+          if (showHotspots && hotspotsLayer) {
+            const hotspotColor = r.wasteType === 'Clinical' ? '#DC2626' : r.wasteType === 'Hazardous' ? '#D97706' : '#2E5A40';
+            L.circle([lat, lng], {
+              radius: isUrgent ? 380 : 250,
+              color: hotspotColor,
+              weight: 0,
+              fillColor: hotspotColor,
+              fillOpacity: st === 'resolved' ? 0.12 : 0.24
+            }).addTo(hotspotsLayer);
+          }
+
+          const popupPhoto = safeUrl((r.photoUrls && r.photoUrls[0]) || r.photoUri);
+          const statusLabel = st === 'resolved' ? 'Resolved' : st === 'in-progress' ? 'In Progress' : 'Pending';
+          const dStr = formatDate(r.timestamp);
+
+          marker.bindPopup(`
+            <div style="font-size:13px; max-width:260px; font-family:'Poppins',sans-serif;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+                <span class="type-badge type-${esc(r.wasteType)}">${iconSymbol} ${esc(r.wasteType || 'General')}</span>
+                <span class="status-badge status-${esc(st)}">${statusLabel}</span>
+              </div>
+              <div style="font-weight:700; font-size:13px; color:#141C16; margin-bottom:2px;">📍 ${esc(r.location || 'Buug')}</div>
+              <div style="font-size:11px; color:#5E6E64; margin-bottom:6px;">
+                ${r.reportCode ? `<b style="color:#0284C7;">${esc(r.reportCode)}</b> • ` : ''}
+                ${approx ? `<span>GPS pin • ±${accuracyMeters ?? "unknown"} m</span>` : `<span>GPS pin${accuracyMeters !== null ? ` • ±${accuracyMeters} m` : ""}</span>`}
+                ${dStr ? `<br/>🕒 ${esc(dStr)}` : ''}
+              </div>
+              <p style="margin:6px 0 8px; font-size:12px; color:#2C362E; line-height:1.4;">${esc(r.message)}</p>
+              ${popupPhoto ? `<img src="${esc(popupPhoto)}" style="width:100%; height:105px; object-fit:cover; border-radius:12px; margin-bottom:8px;"/>` : ''}
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button style="background:#0284C7; color:#fff; border:none; padding:6px 11px; border-radius:999px; font-size:11px; font-weight:700; cursor:pointer;" onclick="routeToReportById('${esc(r.id)}', ${lat}, ${lng}, true)">🚚 Route</button>
+                <button style="background:#2E5A40; color:#fff; border:none; padding:6px 11px; border-radius:999px; font-size:11px; font-weight:700; cursor:pointer;" onclick="openReport('${esc(r.id)}')">🔍 Inspect</button>
+                <a href="https://www.google.com/maps/dir/?api=1&origin=${MENRO_BASE.lat},${MENRO_BASE.lng}&destination=${lat},${lng}" target="_blank" style="background:#EAF1EB; color:#2E5A40; border:1px solid #CFE0D3; text-decoration:none; padding:5px 10px; border-radius:999px; font-size:11px; font-weight:700;">🧭 GPS</a>
+              </div>
+            </div>
+          `);
+        });
+
+        lastPinCoords = pinCoords;
+        const statsEl = document.getElementById('mapPinStats');
+        if (statsEl) {
+          const totalPinned = exactGpsCount + approxCount;
+          statsEl.textContent = `${totalPinned} pinned (${exactGpsCount} GPS` +
+            (approxCount ? `, ${approxCount} approx` : '') +
+            (unpinnedCount ? ` • ${unpinnedCount} no coords` : '') + ')';
+        }
+
+        if (pinCoords.length > 0 && leafletMap) {
+          leafletMap.fitBounds(pinCoords, { padding: [55, 55], maxZoom: 15 });
+        }
+
+        const hotspotCard = document.getElementById('mapHotspotCard');
+        const hotspotLabel = document.getElementById('mapHotspotLabel');
+        if (hotspotCard && hotspotLabel) {
+          if (window.__topHotspotLoc) {
+            hotspotLabel.textContent = window.__topHotspotLoc;
+            hotspotCard.style.display = 'flex';
+          } else {
+            hotspotCard.style.display = 'none';
+          }
+        }
+      }
+
+      // Update Table
+      const body = document.getElementById("reportsBody");
+      body.innerHTML = "";
+
+      list.forEach((r) => {
+        const photos = r.photoUrls && r.photoUrls.length ? r.photoUrls : (r.photoUri ? [r.photoUri] : []);
+        const primaryPhoto = photos[0] ? safeUrl(photos[0]) : null;
+        const hasPin = Boolean(markerMap[r.id]);
+
+        const photoCell = primaryPhoto
+          ? `<div class="thumb-wrap" onclick="openReport('${esc(r.id)}')">
+               <img class="thumb" src="${esc(primaryPhoto)}" />
+               ${photos.length > 1 ? `<span class="thumb-badge">${photos.length} photos</span>` : ''}
+             </div>`
+          : `<div class="no-photo">📷</div>`;
+
+        const wasteIcon = { General: '🍃', Mixed: '🗑️', Hazardous: '⚠️', Clinical: '⚕️' }[r.wasteType] || '🍃';
+        const statusClass = `status-${r.status || 'pending'}`;
+
+        const confirmedBadge = r.citizenConfirmed
+          ? `<div style="margin-top:4px;"><span style="background:#DCFCE7; color:#15803D; font-size:10px; font-weight:700; padding:2px 8px; border-radius:999px; display:inline-block;">⭐ Citizen Verified</span></div>`
+          : '';
+
+        const statusCell = (currentTab === 'trash')
+          ? `<span class="status-badge ${statusClass}">${esc(r.status || 'pending')}</span>${confirmedBadge}`
+          : `<span class="status-badge ${statusClass}"><select onchange="updateStatus('${esc(r.id)}', this.value)">
+               <option value="pending" ${r.status === "pending" ? "selected" : ""}>Pending</option>
+               <option value="in-progress" ${r.status === "in-progress" ? "selected" : ""}>In Progress</option>
+               <option value="resolved" ${r.status === "resolved" ? "selected" : ""}>Resolved</option>
+             </select></span>${confirmedBadge}`;
+
+        const actionCell = (currentTab === 'trash')
+          ? `<button class="btn btn-restore" onclick="restoreReport('${esc(r.id)}')">Restore</button>`
+          : `${hasPin ? `<button class="btn btn-map-focus" onclick="focusReportOnMap('${esc(r.id)}')" title="Focus pin on map">📍 Map</button>` : ''}
+             <button class="btn btn-view" onclick="openReport('${esc(r.id)}')">🚚 Inspect</button>
+             <button class="btn btn-del" onclick="deleteReport('${esc(r.id)}')">Delete</button>`;
+
+        const row = document.createElement("tr");
+        const reporterTag = r.userId ? r.userId.slice(-4).toUpperCase() : "----";
+        row.innerHTML = `
+          <td>${photoCell}</td>
+          <td style="font-family:var(--font-mono);font-size:11.5px;font-weight:700;color:var(--ocean-blue);white-space:nowrap;letter-spacing:0.4px;">${esc(r.reportCode || "—")}</td>
+          <td><span class="type-badge type-${esc(r.wasteType)}">${wasteIcon} ${esc(r.wasteType)}</span></td>
+          <td>${esc(r.location)}</td>
+          <td>${esc(r.message)}</td>
+          <td style="color:var(--muted); font-size:12px;">${esc(formatDate(r.timestamp))}</td>
+          <td style="max-width:140px;">
+            <div title="Reporter name" style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:3px;">${esc(r.reporterName || "Name unavailable")}</div>
+            <span title="Reporter Tag" style="font-size:11px;font-weight:700;background:rgba(100,116,139,0.15);color:var(--muted);padding:2px 7px;border-radius:6px;font-family:monospace;display:inline-block;margin-bottom:1px;">···${reporterTag}</span>
+            <div title="Full User ID" style="font-family:monospace;font-size:11px;color:#64748b;word-break:break-all;line-height:1.35;">${esc(r.userId || "—")}</div>
+          </td>
+          <td>${statusCell}</td>
+          <td><div class="actions">${actionCell}</div></td>
+        `;
+        body.appendChild(row);
+      });
+
+      const empty = document.getElementById("emptyState");
+      empty.style.display = list.length === 0 ? "block" : "none";
+      empty.textContent = (currentTab === 'trash') ? "Trash is empty 🗑️" : "No reports found 🌱";
+    };
+
+    window.updateStatus = (id, newStatus, adminMessage = null) => {
+      const updateData = { status: newStatus };
+      if (adminMessage) updateData.adminMessage = adminMessage;
+      updateDoc(doc(db, "reports", id), updateData)
+        .then(() => {
+          if (document.getElementById("modalBackdrop").classList.contains("open")) {
+            openReport(id);
+          }
+        })
+        .catch(e => alert("Could not update: " + e.message));
+    };
+
+    window.dispatchLGU = (id) => {
+      updateStatus(id, 'in-progress', 'LGU Clean-up Crew has been dispatched to your location!');
+    };
+
+    window.resolveLGU = (id) => {
+      updateStatus(id, 'resolved', 'Waste issue has been serviced and cleared by MENRO. Please inspect the site to verify the clean-up for yourself! 🌱');
+    };
+
+    window.deleteReport = (id) => {
+      if (!confirm("Move report to Trash?")) return;
+      updateDoc(doc(db, "reports", id), { deleted: true }).then(() => closeReport());
+    };
+
+    window.trashAllReports = async () => {
+      const active = allReports.filter((r) => r.deleted !== true);
+      if (active.length === 0) return;
+      if (!confirm(`Move all ${active.length} active report(s) to Trash? You can restore them from the Trash tab later.`)) return;
+      try {
+        await Promise.all(active.map((r) => updateDoc(doc(db, "reports", r.id), { deleted: true })));
+        closeReport();
+      } catch (e) {
+        alert("Could not trash all reports: " + e.message);
+      }
+    };
+
+    window.deleteAllTrashed = async () => {
+      const trash = allReports.filter((r) => r.deleted === true);
+      if (trash.length === 0) return;
+      if (!confirm(`⚠️ Permanently delete ALL ${trash.length} trashed report(s)? This CANNOT be undone.`)) return;
+      try {
+        await Promise.all(trash.map((r) => deleteDoc(doc(db, "reports", r.id))));
+        allReports = allReports.filter((r) => r.deleted !== true);
+        closeReport();
+        render();
+        alert(`✅ ${trash.length} report(s) permanently deleted.`);
+      } catch (e) {
+        alert("Could not delete all reports: " + e.message);
+      }
+    };
+
+    window.restoreAllTrashed = async () => {
+      const trash = allReports.filter((r) => r.deleted === true);
+      if (trash.length === 0) return;
+      if (!confirm(`Restore all ${trash.length} trashed report(s) back to Active?`)) return;
+      try {
+        await Promise.all(trash.map((r) => updateDoc(doc(db, "reports", r.id), { deleted: false })));
+        closeReport();
+        alert(`✅ ${trash.length} report(s) restored to Active.`);
+      } catch (e) {
+        alert("Could not restore all reports: " + e.message);
+      }
+    };
+
+    window.restoreReport = (id) => {
+      updateDoc(doc(db, "reports", id), { deleted: false }).then(() => closeReport());
+    };
+
+    window.openReport = (id) => {
+      const r = allReports.find((x) => x.id === id);
+      if (!r) return;
+
+      const photos = r.photoUrls && r.photoUrls.length ? r.photoUrls : (r.photoUri ? [r.photoUri] : []);
+      const isTrashed = r.deleted === true;
+
+      const reportCoord = getReportCoords(r);
+      const lat = reportCoord?.lat;
+      const lng = reportCoord?.lng;
+
+      // Route only to coordinates actually captured for this report.
+      if (leafletMap && reportCoord && currentTab === 'active') {
+        drawRouteToReport(lat, lng, r.location, false).then((info) => {
+          const box = document.getElementById("modalRouteBox");
+          if (box && info) {
+            box.innerHTML = `
+              <div style="background:var(--input-bg); border:1px solid var(--border); border-radius:12px; padding:12px 16px; margin-bottom:14px; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+                <div style="font-size:11px; text-transform:uppercase; color:var(--muted); font-weight:700; margin-bottom:6px; display:flex; align-items:center; gap:6px;">
+                  <span>🚚 MENRO Dispatch Route to Site</span>
+                  <span style="background:${info.isRoadRoute ? '#E0F2FE' : '#FEF3C7'}; color:${info.isRoadRoute ? '#0284C7' : '#92400E'}; font-size:10px; padding:1px 6px; border-radius:10px; font-weight:700;">${info.isRoadRoute ? 'Mapped road route' : 'Direct distance only'}</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                  <div>
+                    <span style="font-size:18px; font-weight:800; color:#0284C7;">📏 ${info.distanceKm} km</span>
+                    <span style="color:var(--text); font-size:13px; margin-left:8px; font-weight:600;">${info.isRoadRoute ? `(~<b>${info.durationMins} mins</b> drive via mapped roads)` : '(straight-line reference; road route unavailable)'}</span>
+                  </div>
+                  <button type="button" onclick="closeReport(); routeToReportById('${esc(r.id)}', ${lat}, ${lng}, true)" style="background:#0284C7; color:#fff; border:none; border-radius:8px; padding:7px 14px; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:4px;">
+                    🗺️ View on Map
+                  </button>
+                </div>
+              </div>
+            `;
+          }
+        });
+      }
+
+      // Build Photo Gallery markup
+      let galleryHtml = '';
+      if (photos.length > 0) {
+        galleryHtml = `
+          <div>
+            <img id="mainGalleryImg" class="gallery-img" src="${esc(safeUrl(photos[0]))}" />
+            ${photos.length > 1 ? `
+              <div class="gallery-row">
+                ${photos.map((u, i) => `
+                  <img class="gallery-thumb ${i === 0 ? 'active' : ''}" src="${esc(safeUrl(u))}" onclick="switchGalleryImg('${esc(safeUrl(u))}', this)" />
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      } else {
+        galleryHtml = '<div style="background:#eee; height:120px; border-radius:10px; display:flex; align-items:center; justify-content:center; margin-bottom:12px;">No photo attached</div>';
+      }
+
+      const wasteIcon = { General: '🍃', Mixed: '🗑️', Hazardous: '⚠️', Clinical: '⚕️' }[r.wasteType] || '🍃';
+
+      document.getElementById("modalBox").innerHTML = `
+        <div class="modal-head">
+          <h3 style="margin:0; color:var(--green);">Report Inspection & LGU Dispatch</h3>
+          <button class="modal-close" onclick="closeReport()">×</button>
+        </div>
+
+        ${galleryHtml}
+
+        <div class="field"><div class="k">Waste Type</div><div class="v"><span class="type-badge type-${esc(r.wasteType)}">${wasteIcon} ${esc(r.wasteType)} Waste</span></div></div>
+        <div class="field"><div class="k">Location Address</div><div class="v">${esc(r.location)}</div></div>
+        <div class="field"><div class="k">Resident's Description</div><div class="v">${esc(r.message)}</div></div>
+        <div class="field"><div class="k">Report Code</div><div class="v" style="font-size:16px;font-weight:800;color:#0284C7;letter-spacing:1px;">${esc(r.reportCode || "—")}</div></div>
+        <div class="field"><div class="k">Reported At</div><div class="v">${esc(formatDate(r.timestamp))}</div></div>
+        <div class="field"><div class="k">Reporter Name</div><div class="v">${esc(r.reporterName || "Name unavailable for this report")}</div></div>
+        <div class="field"><div class="k">User ID</div><div class="v" style="font-family:monospace;font-size:12px;word-break:break-all;color:#334155;background:rgba(100,116,139,0.1);padding:4px 8px;border-radius:6px;">${esc(r.userId || "Unknown")}</div></div>
+        <div class="field"><div class="k">Reporter Tag</div><div class="v" style="font-family:monospace;font-size:13px;color:var(--muted);">${r.userId ? "···" + r.userId.slice(-4).toUpperCase() : "Unknown"}</div></div>
+        <div class="field"><div class="k">Current Status</div><div class="v" style="font-weight:700; text-transform:capitalize;">${esc(r.status || 'pending')}</div></div>
+        ${r.adminMessage ? `<div class="field"><div class="k">MENRO Note Sent to Citizen</div><div class="v" style="color:#0284C7;">💬 "${esc(r.adminMessage)}"</div></div>` : ''}
+        ${r.citizenConfirmed ? `<div class="field"><div class="k">Community Verification</div><div class="v" style="color:#15803D; font-weight:700;">⭐ Resident Personally Inspected & Verified Clean!</div></div>` : ''}
+        
+        <!-- Live Route & Travel Time Container -->
+        <div id="modalRouteBox">
+          <div style="background:var(--input-bg); border:1px solid var(--border); border-radius:12px; padding:10px 14px; margin-bottom:14px; font-size:12px; color:var(--muted);">
+            ${reportCoord ? '🚚 Calculating route to the saved GPS pin...' : 'No GPS pin was saved for this report. Use the written address and confirm the site with the reporter before dispatch.'}
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div style="margin:16px 0; padding-top:12px; border-top:1px solid var(--border); display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          ${reportCoord
+            ? `<a class="btn-dispatch" href="https://www.google.com/maps/dir/?api=1&origin=${MENRO_BASE.lat},${MENRO_BASE.lng}&destination=${lat},${lng}" target="_blank" rel="noopener noreferrer">🧭 Navigate to saved GPS pin</a>`
+            : `<span style="font-size:12px;color:var(--muted);">No saved GPS pin; confirm the address with the reporter before routing.</span>`}
+
+          ${!isTrashed ? `
+            <button class="btn-action-dispatch" onclick="dispatchLGU('${r.id}')">
+              🚚 Dispatch LGU Crew</button>
+
+            <button class="btn-action-resolve" onclick="resolveLGU('${r.id}')">
+              ✅ Mark Resolved & Finished</button>
+
+          ` : ''}
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+          ${!isTrashed ? `
+            <button class="btn btn-del" onclick="deleteReport('${r.id}')">Move to Trash</button>
+          ` : `<button class="btn btn-restore" onclick="restoreReport('${r.id}')">Restore Report</button>`}
+        </div>
+      `;
+      document.getElementById("modalBackdrop").classList.add("open");
+    };
+
+    window.switchGalleryImg = (url, el) => {
+      document.getElementById("mainGalleryImg").src = url;
+      document.querySelectorAll(".gallery-thumb").forEach(t => t.classList.remove("active"));
+      el.classList.add("active");
+    };
+
+    window.closeReport = () => { document.getElementById("modalBackdrop").classList.remove("open"); };
+
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeReport(); });
+  </script>
+</body>
+</html>

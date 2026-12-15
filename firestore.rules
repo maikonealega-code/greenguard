@@ -1,0 +1,85 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isApprovedMenro() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'password'
+        && exists(/databases/$(database)/documents/fleetAdmins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/fleetAdmins/$(request.auth.uid)).data.active == true
+        && get(/databases/$(database)/documents/fleetAdmins/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function citizenIsActive(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid))
+        && get(/databases/$(database)/documents/users/$(uid)).data.isBanned != true;
+    }
+
+    match /reports/{reportId} {
+      allow create: if request.auth != null
+        && request.resource.data.userId == request.auth.uid
+        && citizenIsActive(request.auth.uid);
+      // Reporter identity is visible only to that citizen and approved MENRO staff.
+      allow read: if request.auth != null
+        && (resource.data.userId == request.auth.uid || isApprovedMenro());
+      allow update: if isApprovedMenro()
+        || (request.auth != null
+          && resource.data.userId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleted', 'citizenConfirmed', 'confirmedAt'])
+          && (!('deleted' in request.resource.data) || request.resource.data.deleted is bool)
+          && (!('citizenConfirmed' in request.resource.data) || request.resource.data.citizenConfirmed == true)
+          && (!('confirmedAt' in request.resource.data) || request.resource.data.confirmedAt is string));
+      allow delete: if false;
+    }
+
+    match /announcements/{announcementId} {
+      allow read: if request.auth != null
+        && (resource.data.status == 'active' || isApprovedMenro());
+      allow create, update, delete: if isApprovedMenro();
+    }
+
+    match /fleetAdmins/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    match /users/{uid} {
+      allow read: if request.auth != null
+        && (request.auth.uid == uid || isApprovedMenro());
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && (!('isBanned' in request.resource.data) || request.resource.data.isBanned == false);
+      allow update: if request.auth != null
+        && request.auth.uid == uid
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isBanned', 'moderationUpdatedAt', 'moderationUpdatedBy']);
+      allow update: if isApprovedMenro()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isBanned', 'moderationUpdatedAt', 'moderationUpdatedBy'])
+        && request.resource.data.isBanned is bool
+        && request.resource.data.moderationUpdatedAt == request.time
+        && request.resource.data.moderationUpdatedBy == request.auth.uid;
+      allow delete: if false;
+    }
+
+    match /accountModerationLogs/{logId} {
+      allow read: if isApprovedMenro();
+      allow create: if isApprovedMenro()
+        && request.resource.data.keys().hasOnly(['targetUid', 'action', 'changedBy', 'changedByEmail', 'createdAt'])
+        && request.resource.data.targetUid is string
+        && request.resource.data.action in ['blocked', 'restored']
+        && request.resource.data.changedBy == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+    match /truckStatuses/{truckId} {
+      allow read: if isApprovedMenro();
+      allow create, update: if isApprovedMenro()
+        && truckId == 'menro-truck-1'
+        && request.resource.data.keys().hasOnly(['truckName', 'status', 'updatedAt', 'updatedBy'])
+        && request.resource.data.truckName == 'MENRO Truck 1'
+        && request.resource.data.status in ['Available', 'Dispatched', 'On site', 'Returning', 'Maintenance']
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == request.auth.uid;
+      allow delete: if false;
+    }
+  }
+}

@@ -1,0 +1,22 @@
+# Dependencies & build caches
+node_modules/
+.expo/
+dist/
+web-build/
+android/
+ios/
+
+# Local secrets & OS/editor clutter
+.env*.local
+.DS_Store
+*.log
+
+# Proposal slides & reference docs not needed in APK bundle
+*.pptx
+risewise_sqa_standardization.md
+SKILL (1).md
+.agents/
+.claude/
+.vscode/
+.firebase/
+admin/
