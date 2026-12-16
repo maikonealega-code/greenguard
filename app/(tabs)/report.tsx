@@ -160,6 +160,9 @@ export default function ReportScreen() {
     location: string;
     photoUrl: string | null;
     timestamp: string;
+    estimatedKilo?: number | null;
+    wasteOrigin?: string | null;
+    wasteOriginOther?: string | null;
   } | null>(null);
 
   const handleOpenScanner = () => {
@@ -270,6 +273,14 @@ export default function ReportScreen() {
 
   const sendEmailNotification = async (finalPhotoUrl: string | null) => {
     try {
+      const originLabel = wasteOrigin === 'streets' ? 'Streets' :
+                          wasteOrigin === 'clinic' ? 'Clinic (Clinical Waste)' :
+                          wasteOrigin === 'junkyard' ? 'Junkyard' :
+                          wasteOrigin === 'roads' ? 'Roads' :
+                          wasteOrigin === 'markets' ? 'Markets' :
+                          wasteOrigin === 'other' ? `Other: ${wasteOriginOther || ''}` :
+                          wasteOrigin ? wasteOrigin : 'Not specified';
+
       await fetch('https://api.emailjs.com/api/v1.0/email/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -281,6 +292,8 @@ export default function ReportScreen() {
             waste_type: wasteType,
             location: location,
             details: message,
+            estimated_kilo: estimatedKilo ? `${estimatedKilo} kg` : 'Not specified',
+            waste_origin: originLabel,
             photo_url: finalPhotoUrl || 'No photo attached',
           },
         }),
@@ -468,7 +481,14 @@ export default function ReportScreen() {
       } else {
         const isAvailable = await MailComposer.isAvailableAsync().catch(() => false);
         const emailSubject = `GreenGuard Waste Report: ${wasteType} Waste`;
-        const emailBody = `Waste Category: ${wasteType}\nLocation: ${location}\nDescription: ${message}\n\nEvidence Photos:\n${uploadedUrls.length > 0 ? uploadedUrls.join('\n') : 'No photo uploaded'}`;
+        const originLabel = wasteOrigin === 'streets' ? 'Streets' :
+                            wasteOrigin === 'clinic' ? 'Clinic (Clinical Waste)' :
+                            wasteOrigin === 'junkyard' ? 'Junkyard' :
+                            wasteOrigin === 'roads' ? 'Roads' :
+                            wasteOrigin === 'markets' ? 'Markets' :
+                            wasteOrigin === 'other' ? `Other: ${wasteOriginOther || ''}` :
+                            wasteOrigin ? wasteOrigin : 'Not specified';
+        const emailBody = `Waste Category: ${wasteType}\nLocation: ${location}\nDescription: ${message}\nEst. Weight: ${estimatedKilo ? `${estimatedKilo} kg` : 'Not specified'}\nOrigin: ${originLabel}\n\nEvidence Photos:\n${uploadedUrls.length > 0 ? uploadedUrls.join('\n') : 'No photo uploaded'}`;
 
         if (isAvailable) {
           await MailComposer.composeAsync({
@@ -507,6 +527,9 @@ export default function ReportScreen() {
         location: submittedLocation,
         photoUrl: primaryPhoto,
         timestamp: submissionTime,
+        estimatedKilo: estimatedKilo ? parseFloat(estimatedKilo) : null,
+        wasteOrigin: wasteOrigin || null,
+        wasteOriginOther: wasteOrigin === 'other' ? wasteOriginOther : null,
       });
     } catch (error) {
       console.error('Error submitting report:', error);
