@@ -250,8 +250,8 @@
   const btn = document.getElementById('downloadBtn');
   const link = document.getElementById('downloadLink');
   const langs = document.querySelectorAll('.lang-btn');
-  // Latest finished EAS build APK (update after each build)
-  const APK_URL = 'https://expo.dev/artifacts/eas/voR6TBokCUQ3kLgpsImmYMwA1iSfXS-k2eLMYDmZCjo.apk';
+  // Always serves the newest APK attached to the "latest" release by the build-apk workflow
+  const APK_URL = 'https://github.com/maikonealega-code/greenguard/releases/latest/download/GreenGuard.apk';
 
   btn.disabled = false;
   btn.textContent = 'Download GreenGuard APK';
