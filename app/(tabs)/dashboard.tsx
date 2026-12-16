@@ -8,13 +8,27 @@ import { db } from '../../firebase';
 import { COLORS } from '../../constants/colors';
 import { FONTS, FONT_SIZE } from '../../constants/typography';
 
+type WasteCategory =
+  | 'General'
+  | 'Mixed'
+  | 'Hazardous'
+  | 'Clinical'
+  | 'ResidualPotential'
+  | 'ResidualDisposal'
+  | 'NonBiodegradable'
+  | 'Special'
+  | 'Recycle';
+
 type Report = {
   id: string;
-  wasteType: 'General' | 'Mixed' | 'Hazardous' | 'Clinical';
+  wasteType: WasteCategory;
   location?: string;
   status: string;
   deleted?: boolean;
   timestamp: any;
+  estimatedKilo?: number | null;
+  wasteOrigin?: string | null;
+  wasteOriginOther?: string | null;
 };
 
 export default function DashboardScreen() {
@@ -46,6 +60,11 @@ export default function DashboardScreen() {
   const mixedCount = active.filter((r) => r.wasteType === 'Mixed').length;
   const hazardousCount = active.filter((r) => r.wasteType === 'Hazardous').length;
   const clinicalCount = active.filter((r) => r.wasteType === 'Clinical').length;
+  const residualPotentialCount = active.filter((r) => r.wasteType === 'ResidualPotential').length;
+  const residualDisposalCount = active.filter((r) => r.wasteType === 'ResidualDisposal').length;
+  const nonBiodegradableCount = active.filter((r) => r.wasteType === 'NonBiodegradable').length;
+  const specialCount = active.filter((r) => r.wasteType === 'Special').length;
+  const recycleCount = active.filter((r) => r.wasteType === 'Recycle').length;
 
   const pendingCount = active.filter((r) => (r.status || 'pending') === 'pending').length;
   const inProgressCount = active.filter((r) => r.status === 'in-progress').length;
@@ -53,6 +72,20 @@ export default function DashboardScreen() {
 
   const resolutionRate =
     totalCount > 0 ? ((resolvedCount / totalCount) * 100).toFixed(1) : '0.0';
+
+  // Estimated kilo calculations
+  const totalEstimatedKilo = active.reduce((sum, r) => sum + (r.estimatedKilo || 0), 0);
+  const avgEstimatedKilo = totalCount > 0 ? (totalEstimatedKilo / totalCount).toFixed(1) : '0.0';
+
+  // Waste origin breakdown
+  const wasteOriginCounts: Record<string, number> = {};
+  for (const r of active) {
+    const origin = r.wasteOriginOther && r.wasteOrigin === 'other' ? r.wasteOriginOther : r.wasteOrigin;
+    if (origin) {
+      wasteOriginCounts[origin] = (wasteOriginCounts[origin] || 0) + 1;
+    }
+  }
+  const topWasteOrigin = Object.entries(wasteOriginCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || '—';
 
   const topLocation = (() => {
     const locCounts: Record<string, number> = {};
@@ -72,16 +105,32 @@ export default function DashboardScreen() {
     return top || '—';
   })();
 
-  // Calculate percentage widths for 4 waste categories
+  // Calculate percentage widths for 9 waste categories
   const getPercent = (count: number) =>
     totalCount > 0 ? Math.round((count / totalCount) * 100) : 0;
 
-  const maxCategoryCount = Math.max(generalCount, mixedCount, hazardousCount, clinicalCount, 1);
+  const maxCategoryCount = Math.max(
+    generalCount,
+    mixedCount,
+    hazardousCount,
+    clinicalCount,
+    residualPotentialCount,
+    residualDisposalCount,
+    nonBiodegradableCount,
+    specialCount,
+    recycleCount,
+    1
+  );
   const pillBars = [
     { label: 'Gen', count: generalCount, color: COLORS.mintBar, active: COLORS.forest },
     { label: 'Mix', count: mixedCount, color: '#D3DCE0', active: '#64748B' },
     { label: 'Haz', count: hazardousCount, color: '#FDE68A', active: COLORS.warning },
     { label: 'Clin', count: clinicalCount, color: '#FECACA', active: COLORS.danger },
+    { label: 'ResPot', count: residualPotentialCount, color: '#A5F3FC', active: '#06B6D4' },
+    { label: 'ResDisp', count: residualDisposalCount, color: '#FDE68A', active: '#F59E0B' },
+    { label: 'NonBio', count: nonBiodegradableCount, color: '#E5E7EB', active: '#9CA3AF' },
+    { label: 'Special', count: specialCount, color: '#FCE7F3', active: '#EC4899' },
+    { label: 'Recycle', count: recycleCount, color: '#DCFCE7', active: '#22C55E' },
   ];
 
   if (loaded && active.length === 0) {
@@ -164,6 +213,26 @@ export default function DashboardScreen() {
               <Text style={styles.statKey}>Clinical</Text>
               <Text style={[styles.statVal, { color: COLORS.danger }]}>{clinicalCount}</Text>
             </View>
+            <View style={styles.statLine}>
+              <Text style={styles.statKey}>Residual Potential</Text>
+              <Text style={styles.statVal}>{residualPotentialCount}</Text>
+            </View>
+            <View style={styles.statLine}>
+              <Text style={styles.statKey}>Residual Disposal</Text>
+              <Text style={styles.statVal}>{residualDisposalCount}</Text>
+            </View>
+            <View style={styles.statLine}>
+              <Text style={styles.statKey}>Non-Biodegradable</Text>
+              <Text style={styles.statVal}>{nonBiodegradableCount}</Text>
+            </View>
+            <View style={styles.statLine}>
+              <Text style={styles.statKey}>Special Waste</Text>
+              <Text style={styles.statVal}>{specialCount}</Text>
+            </View>
+            <View style={styles.statLine}>
+              <Text style={styles.statKey}>Recycle</Text>
+              <Text style={styles.statVal}>{recycleCount}</Text>
+            </View>
           </View>
 
           <View style={styles.verticalDivider} />
@@ -176,6 +245,20 @@ export default function DashboardScreen() {
             <View style={styles.statLine}>
               <Text style={styles.statKey}>In Progress</Text>
               <Text style={[styles.statVal, { color: COLORS.cyan }]}>{inProgressCount}</Text>
+            </View>
+            <View style={styles.statLine}>
+              <Text style={styles.statKey}>Total Est. Kilo</Text>
+              <Text style={styles.statVal}>{totalEstimatedKilo.toFixed(1)} kg</Text>
+            </View>
+            <View style={styles.statLine}>
+              <Text style={styles.statKey}>Avg Est. Kilo</Text>
+              <Text style={styles.statVal}>{avgEstimatedKilo} kg</Text>
+            </View>
+            <View style={styles.statLine}>
+              <Text style={styles.statKey}>Top Origin</Text>
+              <Text style={[styles.statVal, { maxWidth: 85, textAlign: 'right' }]} numberOfLines={1}>
+                {topWasteOrigin}
+              </Text>
             </View>
             <View style={styles.statLine}>
               <Text style={styles.statKey}>Top Area</Text>
@@ -311,6 +394,133 @@ export default function DashboardScreen() {
               ]}
             />
           </View>
+        </View>
+
+        <View style={styles.distItem}>
+          <View style={styles.distHeader}>
+            <View style={styles.distTitleRow}>
+              <Ionicons name="refresh-outline" size={15} color="#06B6D4" />
+              <Text style={styles.distName}>Residual Potential</Text>
+            </View>
+            <Text style={[styles.distPercent, { color: '#06B6D4' }]}>
+              {residualPotentialCount} ({getPercent(residualPotentialCount)}%)
+            </Text>
+          </View>
+          <View style={styles.progressBarTrack}>
+            <View
+              style={[
+                styles.progressBarFill,
+                { width: `${getPercent(residualPotentialCount)}%`, backgroundColor: '#06B6D4' },
+              ]}
+            />
+          </View>
+        </View>
+
+        <View style={styles.distItem}>
+          <View style={styles.distHeader}>
+            <View style={styles.distTitleRow}>
+              <Ionicons name="trash-outline" size={15} color="#F59E0B" />
+              <Text style={styles.distName}>Residual Disposal</Text>
+            </View>
+            <Text style={[styles.distPercent, { color: '#F59E0B' }]}>
+              {residualDisposalCount} ({getPercent(residualDisposalCount)}%)
+            </Text>
+          </View>
+          <View style={styles.progressBarTrack}>
+            <View
+              style={[
+                styles.progressBarFill,
+                { width: `${getPercent(residualDisposalCount)}%`, backgroundColor: '#F59E0B' },
+              ]}
+            />
+          </View>
+        </View>
+
+        <View style={styles.distItem}>
+          <View style={styles.distHeader}>
+            <View style={styles.distTitleRow}>
+              <Ionicons name="remove-circle-outline" size={15} color="#9CA3AF" />
+              <Text style={styles.distName}>Non-Biodegradable</Text>
+            </View>
+            <Text style={[styles.distPercent, { color: '#9CA3AF' }]}>
+              {nonBiodegradableCount} ({getPercent(nonBiodegradableCount)}%)
+            </Text>
+          </View>
+          <View style={styles.progressBarTrack}>
+            <View
+              style={[
+                styles.progressBarFill,
+                { width: `${getPercent(nonBiodegradableCount)}%`, backgroundColor: '#9CA3AF' },
+              ]}
+            />
+          </View>
+        </View>
+
+        <View style={styles.distItem}>
+          <View style={styles.distHeader}>
+            <View style={styles.distTitleRow}>
+              <Ionicons name="alert-circle-outline" size={15} color="#EC4899" />
+              <Text style={styles.distName}>Special Waste</Text>
+            </View>
+            <Text style={[styles.distPercent, { color: '#EC4899' }]}>
+              {specialCount} ({getPercent(specialCount)}%)
+            </Text>
+          </View>
+          <View style={styles.progressBarTrack}>
+            <View
+              style={[
+                styles.progressBarFill,
+                { width: `${getPercent(specialCount)}%`, backgroundColor: '#EC4899' },
+              ]}
+            />
+          </View>
+        </View>
+
+        <View style={styles.distItem}>
+          <View style={styles.distHeader}>
+            <View style={styles.distTitleRow}>
+              <Ionicons name="refresh-outline" size={15} color="#22C55E" />
+              <Text style={styles.distName}>Recycle</Text>
+            </View>
+            <Text style={[styles.distPercent, { color: '#22C55E' }]}>
+              {recycleCount} ({getPercent(recycleCount)}%)
+            </Text>
+          </View>
+          <View style={styles.progressBarTrack}>
+            <View
+              style={[
+                styles.progressBarFill,
+                { width: `${getPercent(recycleCount)}%`, backgroundColor: '#22C55E' },
+              ]}
+            />
+          </View>
+        </View>
+
+        {/* Waste Origin Distribution */}
+        <Text style={styles.sectionHeader}>Waste Origin Share</Text>
+
+        <View style={styles.distributionCard}>
+          {Object.entries(wasteOriginCounts).map(([origin, count]) => (
+            <View key={origin} style={styles.distItem}>
+              <View style={styles.distHeader}>
+                <View style={styles.distTitleRow}>
+                  <Ionicons name="location-outline" size={15} color={COLORS.cyan} />
+                  <Text style={styles.distName}>{origin}</Text>
+                </View>
+                <Text style={[styles.distPercent, { color: COLORS.cyan }]}>
+                  {count} ({getPercent(count)}%)
+                </Text>
+              </View>
+              <View style={styles.progressBarTrack}>
+                <View
+                  style={[
+                    styles.progressBarFill,
+                    { width: `${getPercent(count)}%`, backgroundColor: COLORS.cyan },
+                  ]}
+                />
+              </View>
+            </View>
+          ))}
         </View>
       </View>
       </ScrollView>
