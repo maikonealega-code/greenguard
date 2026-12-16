@@ -26,6 +26,11 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          api-level: 34
+          ndk-version: r26b
+          emulator: false
+          accept-licenses: true
 
       - name: Install dependencies
         run: npm ci
