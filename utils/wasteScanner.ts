@@ -3,7 +3,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
 import { checkIsOnline } from './offlineSync';
 
-export type ScanWasteCategory = 'General' | 'Mixed' | 'Hazardous' | 'Clinical';
+export type ScanWasteCategory = 'General' | 'Mixed' | 'Hazardous' | 'Clinical' | 'ResidualPotential' | 'ResidualDisposal' | 'NonBiodegradable' | 'Special' | 'Recycle';
 
 export interface WasteScanResult {
   itemTitle: string;
@@ -30,7 +30,7 @@ const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
 const GROQ_VISION_MODELS = ['qwen/qwen3.8-27b'];
 const SCAN_TIMEOUT_MS = 25000;
 
-const VALID_CATEGORIES: ScanWasteCategory[] = ['General', 'Mixed', 'Hazardous', 'Clinical'];
+const VALID_CATEGORIES: ScanWasteCategory[] = ['General', 'Mixed', 'Hazardous', 'Clinical', 'ResidualPotential', 'ResidualDisposal', 'NonBiodegradable', 'Special', 'Recycle'];
 
 function getLocalDateKey(): string {
   const now = new Date();
@@ -169,18 +169,37 @@ function normalizeScanResult(raw: Record<string, unknown>): WasteScanResult {
   } else if (!safetyWarning && category === 'Clinical') {
     safetyWarning =
       'Medical or clinical waste (such as expired capsules, medicines, or sharps) can harm stray animals, children, and sanitation crews. Keep sealed away from regular household bins.';
+  } else if (!safetyWarning && category === 'Special') {
+    safetyWarning =
+      'Special waste includes industrial, chemical, or regulated materials that require licensed handling and disposal. Contact MENRO Buug for proper collection procedures.';
+  } else if (!safetyWarning && category === 'ResidualPotential') {
+    safetyWarning =
+      'This waste has potential for diversion or recycling if properly segregated. Consider separating recyclable components before disposal to reduce landfill waste.';
+  } else if (!safetyWarning && category === 'NonBiodegradable') {
+    safetyWarning =
+      'Non-biodegradable materials (plastics, metals, glass) do not decompose naturally. Prioritize recycling and proper segregation to minimize environmental impact.';
   }
 
   const disposalTip =
     typeof raw.disposalTip === 'string' && raw.disposalTip.trim()
       ? raw.disposalTip.trim()
+      : category === 'ResidualPotential'
+      ? 'Separate recyclable components and bring to nearest MRF or recycling center. Coordinate with MENRO Buug for collection.'
+      : category === 'ResidualDisposal'
+      ? 'Dispose in designated sanitary landfill. No further recovery possible. Coordinate with MENRO Buug for proper haul.'
+      : category === 'NonBiodegradable'
+      ? 'Segregate plastics, metals, and glass for recycling. Clean containers before placing in recycling bins.'
+      : category === 'Special'
+      ? 'Contact MENRO Buug immediately for licensed special waste collection. Do not mix with regular waste.'
+      : category === 'Recycle'
+      ? 'Place clean, segregated recyclables in designated recycling bins or bring to nearest Materials Recovery Facility.'
       : 'Pin the exact purok location so MENRO Buug can send the right collection crew.';
 
   const rawSeverity = String(raw.severity || '').trim().toLowerCase();
   const severity: 'safe' | 'caution' | 'danger' =
-    rawSeverity === 'danger' || category === 'Clinical'
+    rawSeverity === 'danger' || category === 'Clinical' || category === 'Special'
       ? 'danger'
-      : rawSeverity === 'caution' || category === 'Hazardous' || Boolean(safetyWarning)
+      : rawSeverity === 'caution' || category === 'Hazardous' || category === 'ResidualPotential' || category === 'NonBiodegradable' || Boolean(safetyWarning)
       ? 'caution'
       : 'safe';
 
@@ -191,6 +210,16 @@ function normalizeScanResult(raw: Record<string, unknown>): WasteScanResult {
       ? 'Sharp / Toxic Hazard'
       : category === 'Mixed'
       ? 'Unsegregated Mixed Trash'
+      : category === 'Special'
+      ? 'Special Handling Required'
+      : category === 'ResidualPotential'
+      ? 'Diversion Potential'
+      : category === 'ResidualDisposal'
+      ? 'Final Disposal Waste'
+      : category === 'NonBiodegradable'
+      ? 'Non-Biodegradable Waste'
+      : category === 'Recycle'
+      ? 'Clean Recyclables'
       : 'Low Risk (Biodegradable)';
 
   const safetyStatus =
@@ -214,10 +243,10 @@ function normalizeScanResult(raw: Record<string, unknown>): WasteScanResult {
 const SCAN_PROMPT = `You are the waste classification & citizen safety AI for GreenGuard (MENRO Municipality of Buug, Philippines).
 Inspect the attached photo carefully and respond ONLY with a single valid JSON object (no markdown, no extra text) using this exact structure:
 {
-  "itemTitle": "Clear 2-5 word title of what was scanned (e.g. 'Mixed Plastic & Food Bag', 'Broken Glass Shards', 'Expired Medicine Capsules', 'Computer Mouse (E-Waste)', 'Organic Fruit & Leaf Waste')",
-  "category": "General" | "Mixed" | "Hazardous" | "Clinical",
+  "itemTitle": "Clear 2-5 word title of what was scanned (e.g. 'Mixed Plastic & Food Bag', 'Broken Glass Shards', 'Expired Medicine Capsules', 'Computer Mouse (E-Waste)', 'Organic Fruit & Leaf Waste', 'Clean PET Bottles', 'Industrial Sludge')",
+  "category": "General" | "Mixed" | "Hazardous" | "Clinical" | "ResidualPotential" | "ResidualDisposal" | "NonBiodegradable" | "Special" | "Recycle",
   "confidence": "High" | "Medium" | "Low",
-  "safetyStatus": "Short 2-4 word status label (e.g. 'Safe to Handle', 'Unsegregated Mixed Trash', 'Sharp / Toxic Hazard', 'Biohazard & Animal Risk')",
+  "safetyStatus": "Short 2-4 word status label (e.g. 'Safe to Handle', 'Unsegregated Mixed Trash', 'Sharp / Toxic Hazard', 'Biohazard & Animal Risk', 'Diversion Potential', 'Final Disposal Waste', 'Non-Biodegradable Waste', 'Special Handling Required', 'Clean Recyclables')",
   "detectedItems": ["item 1", "item 2", "item 3"],
   "summary": "Write a rich, descriptive 3-4 sentence analysis explaining the visible objects, materials, textures, condition, and what it means for waste sorting or local environment.",
   "safetyWarning": "Detailed precaution if sharp, toxic, e-waste, chemical, or medical/animal-risk; otherwise null",
@@ -225,11 +254,16 @@ Inspect the attached photo carefully and respond ONLY with a single valid JSON o
   "severity": "safe" | "caution" | "danger"
 }
 
-Classification Rules:
-1. "General": Single-stream biodegradable/organic waste (food scraps, fruit peels, leaves, yard waste, clean cardboard/paper).
-2. "Mixed": Unsegregated trash (for example, one cellophane/plastic bag containing multiple kinds of waste like plastics, wrappers, sachets, and food scraps mixed together).
+Classification Rules (aligned with Menro ESWM Plan 2023-2032):
+1. "General": Single-stream biodegradable/organic waste (food scraps, fruit peels, leaves, yard waste, clean cardboard/paper). Biodegradable composition ~49.50%.
+2. "Mixed": Unsegregated trash (cellophane/plastic bag containing multiple kinds of waste like plastics, wrappers, sachets, and food scraps mixed together).
 3. "Hazardous": Sharp, toxic, or electronic waste (broken glass, shards, batteries, electronics/computer mice/cables, chemicals, paint, pesticides, aerosol cans). Set severity="caution" and write a clear safetyWarning.
-4. "Clinical": Medical/pharmaceutical waste (expired capsules, tablets, blister packs, medicine bottles, syringes, bandages). Set severity="danger" and warn in safetyWarning that it can harm stray animals, children, and waste collectors.`;
+4. "Clinical": Medical/pharmaceutical waste (expired capsules, tablets, blister packs, medicine bottles, syringes, bandages). Set severity="danger" and warn in safetyWarning that it can harm stray animals, children, and waste collectors.
+5. "ResidualPotential": Waste with potential for diversion/recycling (contaminated recyclables, partially recoverable materials, items that could be recycled if properly segregated). Set severity="caution". Per ESWM Plan: ~18.56% of waste stream.
+6. "ResidualDisposal": Waste remaining after maximum diversion efforts, destined for final disposal/sanitary landfill. No further recovery possible. Set severity="safe". Per ESWM Plan: ~2.00% of waste stream.
+7. "NonBiodegradable": Non-biodegradable waste (plastics, metals, glass, non-organic materials that do not decompose naturally). Set severity="caution".
+8. "Special": Industrial, hazardous, or regulated waste requiring special handling (industrial sludge, chemical waste, asbestos, regulated medical waste beyond clinical). Set severity="danger" with detailed safetyWarning. Per ESWM Plan: ~1.57% of waste stream.
+9. "Recycle": Clean, segregated recyclables ready for material recovery (clean PET bottles, aluminum cans, paper/cardboard, glass bottles). Set severity="safe". Per ESWM Plan: ~28.40% of waste stream.`;
 
 /**
  * Analyze a waste photo with Groq Vision (Qwen 3.8 27B multimodal,

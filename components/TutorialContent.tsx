@@ -117,7 +117,7 @@ const TUTORIAL_STEPS: TutorialStep[] = [
     tips: [
       {
         icon: 'pricetags-outline',
-        text: 'Choose the waste type: General, Mixed, Hazardous, or Clinical.',
+        text: 'Choose the waste category (e.g., General/Bio, Recycle, Hazardous) and enter the estimated kilos.',
       },
       {
         icon: 'images-outline',

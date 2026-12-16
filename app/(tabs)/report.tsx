@@ -40,7 +40,7 @@ import {
 import { COLORS } from '../../constants/colors';
 import { FONTS, FONT_SIZE } from '../../constants/typography';
 
-type WasteType = 'General' | 'Mixed' | 'Hazardous' | 'Clinical';
+type WasteType = 'General' | 'Mixed' | 'Hazardous' | 'Clinical' | 'ResidualPotential' | 'ResidualDisposal' | 'NonBiodegradable' | 'Special' | 'Recycle';
 
 const MENRO_EMAIL = 'maikonealega690@gmail.com';
 
@@ -69,6 +69,11 @@ const WASTE_CATEGORIES: {
   { type: 'Mixed', icon: 'trash', label: 'Mixed / Unsegregated', receiptLabel: '🗑️ Mixed / Unsegregated', sub: 'Household trash, plastics, sachets', color: '#64748B', bg: 'rgba(100,116,139,0.10)' },
   { type: 'Hazardous', icon: 'warning', label: 'Hazardous', receiptLabel: '⚠️ Hazardous', sub: 'Batteries, chemicals, e-waste', color: '#D97706', bg: 'rgba(217,119,6,0.10)' },
   { type: 'Clinical', icon: 'medkit', label: 'Clinical', receiptLabel: '⚕️ Clinical', sub: 'Syringes, medical items', color: '#DC2626', bg: 'rgba(220,38,38,0.10)' },
+  { type: 'ResidualPotential', icon: 'leaf', label: 'Residual Potential', receiptLabel: '♻️ Residual Potential', sub: 'Waste with potential for diversion', color: '#0284C7', bg: 'rgba(2,132,199,0.10)' },
+  { type: 'ResidualDisposal', icon: 'trash', label: 'Residual Disposal', receiptLabel: '🗑️ Residual Disposal', sub: 'Waste remaining after diversion', color: '#F97316', bg: 'rgba(249,115,22,0.10)' },
+  { type: 'NonBiodegradable', icon: 'alert-circle', label: 'Non Biodegradable', receiptLabel: '❌ Non Biodegradable', sub: 'Plastics, metals, glass, non-organic materials', color: '#DC2626', bg: 'rgba(220,38,38,0.10)' },
+  { type: 'Special', icon: 'beaker', label: 'Special', receiptLabel: '🧪 Special', sub: 'Industrial, hazardous, regulated waste', color: '#8B5CF6', bg: 'rgba(139,92,246,0.10)' },
+  { type: 'Recycle', icon: 'refresh', label: 'Recycle', receiptLabel: '♻️ Recycle', sub: 'Clean, segregated recyclables', color: '#16A34A', bg: 'rgba(22,163,74,0.10)' },
 ];
 
 const notifyUser = (title: string, msg: string) => {
@@ -138,6 +143,10 @@ export default function ReportScreen() {
     limit: DAILY_SCAN_LIMIT,
     remaining: DAILY_SCAN_LIMIT,
   });
+  const [estimatedKilo, setEstimatedKilo] = useState<string>('');
+  const [wasteOrigin, setWasteOrigin] = useState<'streets' | 'clinic' | 'junkyard' | 'roads' | 'markets' | 'other' | ''>('');
+  const [wasteOriginOther, setWasteOriginOther] = useState<string>('');
+  const [showWasteOriginModal, setShowWasteOriginModal] = useState(false);
 
   const boundary = useMemo(() => checkBuugBoundary(location, coords), [location, coords]);
 
@@ -289,6 +298,9 @@ export default function ReportScreen() {
     setPhotos([]);
     setSelectedScanIndex(0);
     setScanResult(null);
+    setEstimatedKilo('');
+    setWasteOrigin('');
+    setWasteOriginOther('');
   };
 
   const handleSubmit = async (method: 'silent' | 'gmail') => {
@@ -322,6 +334,9 @@ export default function ReportScreen() {
         timestamp: new Date().toISOString(),
         userId: resolvedUserId,
         reportCode,
+        estimatedKilo: estimatedKilo || null,
+        wasteOrigin: wasteOrigin || null,
+        wasteOriginOther: wasteOrigin === 'other' ? wasteOriginOther : null,
         ...reporterMeta,
       });
 
@@ -420,6 +435,9 @@ export default function ReportScreen() {
         status: 'pending',
         userId,
         reportCode,
+        estimatedKilo: estimatedKilo ? parseFloat(estimatedKilo) : null,
+        wasteOrigin: wasteOrigin || null,
+        wasteOriginOther: wasteOrigin === 'other' ? wasteOriginOther : null,
         ...reporterMeta,
       };
 
@@ -800,6 +818,107 @@ export default function ReportScreen() {
         </View>
       )}
 
+      {/* Estimated Kilo Field */}
+      <Text style={styles.label}>Estimated Kilograms</Text>
+      <TextInput
+        style={styles.textArea}
+        placeholder="e.g. 5.5"
+        placeholderTextColor={COLORS.muted}
+        keyboardType="decimal-pad"
+        value={estimatedKilo}
+        onChangeText={setEstimatedKilo}
+      />
+
+      {/* Waste Origin Dropdown */}
+      <Text style={styles.label}>Waste Origin Classification</Text>
+      <View style={styles.originPickerWrap}>
+        <TouchableOpacity
+          style={styles.originPicker}
+          onPress={() => setShowWasteOriginModal(true)}
+          activeOpacity={0.8}
+        >
+          <Ionicons name="location" size={18} color={COLORS.forest} style={{ marginRight: 8 }} />
+          <TextInput
+            style={styles.originPickerText}
+            placeholder={wasteOrigin ? '' : 'Select waste origin...'}
+            placeholderTextColor={COLORS.muted}
+            editable={false}
+            value={
+              wasteOrigin === 'streets' ? '🛣️ Streets' :
+              wasteOrigin === 'clinic' ? '🏥 Clinic (Clinical Waste)' :
+              wasteOrigin === 'junkyard' ? '🏭 Junkyard' :
+              wasteOrigin === 'roads' ? '🛣️ Roads' :
+              wasteOrigin === 'markets' ? '🏪 Markets' :
+              wasteOrigin === 'other' ? `📝 Other: ${wasteOriginOther}` :
+              ''
+            }
+          />
+          <Ionicons name="chevron-down" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+        <Modal
+          visible={showWasteOriginModal}
+          transparent={true}
+          animationType="fade"
+          onRequestClose={() => setShowWasteOriginModal(false)}
+        >
+          <View style={styles.modalBackdrop}>
+            <View style={styles.originPickerModal}>
+              <Text style={styles.originPickerTitle}>Select Waste Origin</Text>
+              {[
+                { value: 'streets', label: '🛣️ Streets', sub: 'Public streets and sidewalks' },
+                { value: 'clinic', label: '🏥 Clinic (Clinical Waste)', sub: 'Medical facilities, health centers' },
+                { value: 'junkyard', label: '🏭 Junkyard', sub: 'Scrap yards, waste collection points' },
+                { value: 'roads', label: '🛣️ Roads', sub: 'Highways, main roads, thoroughfares' },
+                { value: 'markets', label: '🏪 Markets', sub: 'Public markets, wet markets' },
+                { value: 'other', label: '📝 Other', sub: 'Specify custom origin' },
+              ].map((opt) => (
+                <TouchableOpacity
+                  key={opt.value}
+                  style={[
+                    styles.originPickerOption,
+                    wasteOrigin === opt.value && styles.originPickerOptionSelected,
+                  ]}
+                  onPress={() => {
+                    if (opt.value === 'other') {
+                      setWasteOrigin('other');
+                      setWasteOriginOther('');
+                    } else {
+                      setWasteOrigin(opt.value as any);
+                    }
+                    setShowWasteOriginModal(false);
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <View style={styles.originPickerOptionContent}>
+                    <Text style={[styles.originPickerOptionLabel, wasteOrigin === opt.value && { color: COLORS.forest }]}>{opt.label}</Text>
+                    <Text style={[styles.originPickerOptionSub, wasteOrigin === opt.value && { color: COLORS.forest }]}>{opt.sub}</Text>
+                  </View>
+                  {wasteOrigin === opt.value && <Ionicons name="checkmark" size={20} color={COLORS.forest} />}
+                </TouchableOpacity>
+              ))}
+              <TouchableOpacity
+                style={styles.originPickerCancel}
+                onPress={() => setShowWasteOriginModal(false)}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.originPickerCancelText}>Cancel</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
+      </View>
+
+      {/* Other Waste Origin Input (when "Other" is selected) */}
+      {wasteOrigin === 'other' && (
+        <TextInput
+          style={styles.textArea}
+          placeholder="Specify waste origin..."
+          placeholderTextColor={COLORS.muted}
+          value={wasteOriginOther}
+          onChangeText={setWasteOriginOther}
+        />
+      )}
+
       <TouchableOpacity
         style={[styles.submitButton, submitting && { opacity: 0.6 }]}
         onPress={() => handleSubmit('silent')}
@@ -868,6 +987,28 @@ export default function ReportScreen() {
                   {WASTE_CATEGORIES.find((c) => c.type === submittedReceipt.wasteType)?.receiptLabel || submittedReceipt.wasteType} Waste
                 </Text>
               </View>
+
+              {submittedReceipt.estimatedKilo && (
+                <View style={styles.receiptRow}>
+                  <Text style={styles.receiptKey}>Est. Weight</Text>
+                  <Text style={styles.receiptVal}>⚖️ {submittedReceipt.estimatedKilo} kg</Text>
+                </View>
+              )}
+
+              {submittedReceipt.wasteOrigin && (
+                <View style={styles.receiptRow}>
+                  <Text style={styles.receiptKey}>Origin</Text>
+                  <Text style={styles.receiptVal}>
+                    {submittedReceipt.wasteOrigin === 'streets' ? '🛣️ Streets' :
+                     submittedReceipt.wasteOrigin === 'clinic' ? '🏥 Clinic (Clinical Waste)' :
+                     submittedReceipt.wasteOrigin === 'junkyard' ? '🏭 Junkyard' :
+                     submittedReceipt.wasteOrigin === 'roads' ? '🛣️ Roads' :
+                     submittedReceipt.wasteOrigin === 'markets' ? '🏪 Markets' :
+                     submittedReceipt.wasteOrigin === 'other' ? `📝 Other: ${submittedReceipt.wasteOriginOther || ''}` :
+                     submittedReceipt.wasteOrigin}
+                  </Text>
+                </View>
+              )}
 
               <View style={styles.receiptRow}>
                 <Text style={styles.receiptKey}>Location</Text>
@@ -1578,5 +1719,83 @@ const styles = StyleSheet.create({
     color: '#065F46',
     textAlign: 'center',
     marginTop: 10,
+  },
+  /* Waste Origin Picker Styles */
+  originPickerWrap: {
+    position: 'relative',
+  },
+  originPicker: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.cardBg,
+    borderRadius: 12,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+    minHeight: 52,
+  },
+  originPickerText: {
+    flex: 1,
+    fontSize: FONT_SIZE.sm,
+    fontFamily: FONTS.regular,
+    color: COLORS.text,
+  },
+  originPickerModal: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 16,
+    marginHorizontal: 20,
+    shadowColor: COLORS.shadow,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.18,
+    shadowRadius: 20,
+    elevation: 10,
+    maxHeight: 400,
+  },
+  originPickerTitle: {
+    fontSize: FONT_SIZE.base,
+    fontFamily: FONTS.bold,
+    color: COLORS.text,
+    marginBottom: 12,
+    textAlign: 'center',
+  },
+  originPickerOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+    borderRadius: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  originPickerOptionSelected: {
+    backgroundColor: COLORS.forestSoft,
+  },
+  originPickerOptionContent: {
+    flex: 1,
+  },
+  originPickerOptionLabel: {
+    fontSize: FONT_SIZE.sm,
+    fontFamily: FONTS.semiBold,
+    color: COLORS.text,
+  },
+  originPickerOptionSub: {
+    fontSize: 11,
+    fontFamily: FONTS.regular,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+  },
+  originPickerCancel: {
+    paddingVertical: 12,
+    alignItems: 'center',
+    marginTop: 4,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
+  originPickerCancelText: {
+    fontSize: FONT_SIZE.sm,
+    fontFamily: FONTS.semiBold,
+    color: COLORS.forest,
   },
 });
