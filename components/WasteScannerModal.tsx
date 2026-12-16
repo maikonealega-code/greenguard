@@ -42,6 +42,11 @@ const CATEGORY_TITLES: Record<ScanWasteCategory, string> = {
   Mixed: 'Mixed / Unsegregated',
   Hazardous: 'Hazardous Waste',
   Clinical: 'Clinical / Medical',
+  ResidualPotential: 'Residual Potential',
+  ResidualDisposal: 'Residual Disposal',
+  NonBiodegradable: 'Non-Biodegradable',
+  Special: 'Special Waste',
+  Recycle: 'Recycle',
 };
 
 type CropPreset = 'square' | 'tight' | 'landscape';

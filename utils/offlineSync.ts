@@ -19,6 +19,9 @@ export interface OfflineReportItem {
   timestamp: string;
   userId: string | null;
   reportCode: string;
+  estimatedKilo?: number | null;
+  wasteOrigin?: string | null;
+  wasteOriginOther?: string | null;
   reporterName?: string | null;
   reporterPhone?: string | null;
   reporterEmail?: string | null;

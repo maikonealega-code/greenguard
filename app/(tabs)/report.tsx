@@ -347,7 +347,7 @@ export default function ReportScreen() {
         timestamp: new Date().toISOString(),
         userId: resolvedUserId,
         reportCode,
-        estimatedKilo: estimatedKilo || null,
+        estimatedKilo: estimatedKilo ? parseFloat(estimatedKilo) : null,
         wasteOrigin: wasteOrigin || null,
         wasteOriginOther: wasteOrigin === 'other' ? wasteOriginOther : null,
         ...reporterMeta,

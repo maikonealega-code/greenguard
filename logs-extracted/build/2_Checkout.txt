@@ -1,0 +1,73 @@
+﻿2026-12-16T14:13:18.4334288Z ##[group]Run actions/checkout@v4
+2026-12-16T14:13:18.4335331Z with:
+2026-12-16T14:13:18.4336146Z   repository: maikonealega-code/greenguard
+2026-12-16T14:13:18.4340478Z   token: ***
+2026-12-16T14:13:18.4340973Z   ssh-strict: true
+2026-12-16T14:13:18.4341455Z   ssh-user: git
+2026-12-16T14:13:18.4341943Z   persist-credentials: true
+2026-12-16T14:13:18.4342475Z   clean: true
+2026-12-16T14:13:18.4342982Z   sparse-checkout-cone-mode: true
+2026-12-16T14:13:18.4343555Z   fetch-depth: 1
+2026-12-16T14:13:18.4344054Z   fetch-tags: false
+2026-12-16T14:13:18.4344536Z   show-progress: true
+2026-12-16T14:13:18.4345019Z   lfs: false
+2026-12-16T14:13:18.4345475Z   submodules: false
+2026-12-16T14:13:18.4346351Z   set-safe-directory: true
+2026-12-16T14:13:18.4346947Z   allow-unsafe-pr-checkout: false
+2026-12-16T14:13:18.4347887Z ##[endgroup]
+2026-12-16T14:13:18.7285361Z Syncing repository: maikonealega-code/greenguard
+2026-12-16T14:13:18.7289860Z ##[group]Getting Git version info
+2026-12-16T14:13:18.7292089Z Working directory is '/home/runner/work/greenguard/greenguard'
+2026-12-16T14:13:18.7295871Z [command]/usr/bin/git version
+2026-12-16T14:13:18.7297560Z git version 2.56.1
+2026-12-16T14:13:18.7302822Z ##[endgroup]
+2026-12-16T14:13:18.7326550Z Temporarily overriding HOME='/home/runner/work/_temp/f88076b4-1679-4390-b2a2-40e47bcee862' before making global git config changes
+2026-12-16T14:13:18.7331253Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-16T14:13:18.7339205Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/greenguard/greenguard
+2026-12-16T14:13:18.7413267Z Deleting the contents of '/home/runner/work/greenguard/greenguard'
+2026-12-16T14:13:18.7418269Z ##[group]Initializing the repository
+2026-12-16T14:13:18.7423447Z [command]/usr/bin/git init /home/runner/work/greenguard/greenguard
+2026-12-16T14:13:18.7564653Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-16T14:13:18.7568814Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-16T14:13:18.7572576Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-16T14:13:18.7575600Z hint: call:
+2026-12-16T14:13:18.7577335Z hint:
+2026-12-16T14:13:18.7579282Z hint: 	git config --global init.defaultBranch <name>
+2026-12-16T14:13:18.7581716Z hint:
+2026-12-16T14:13:18.7584003Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-16T14:13:18.7587868Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-16T14:13:18.7590177Z hint:
+2026-12-16T14:13:18.7591352Z hint: 	git branch -m <name>
+2026-12-16T14:13:18.7592587Z hint:
+2026-12-16T14:13:18.7594344Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-16T14:13:18.7606501Z Initialized empty Git repository in /home/runner/work/greenguard/greenguard/.git/
+2026-12-16T14:13:18.7628292Z [command]/usr/bin/git remote add origin https://github.com/maikonealega-code/greenguard
+2026-12-16T14:13:18.7694577Z ##[endgroup]
+2026-12-16T14:13:18.7697789Z ##[group]Disabling automatic garbage collection
+2026-12-16T14:13:18.7700428Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-16T14:13:18.7760398Z ##[endgroup]
+2026-12-16T14:13:18.7763364Z ##[group]Setting up auth
+2026-12-16T14:13:18.7769050Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-16T14:13:18.7814883Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-16T14:13:18.8341574Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-16T14:13:18.8387084Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-16T14:13:18.8681421Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-16T14:13:18.8726078Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-16T14:13:18.9017349Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-16T14:13:18.9067570Z ##[endgroup]
+2026-12-16T14:13:18.9069499Z ##[group]Fetching the repository
+2026-12-16T14:13:18.9079636Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +9ade6895624b5a2874310a016f6845083025c0b8:refs/remotes/origin/main
+2026-12-16T14:13:19.1739001Z From https://github.com/maikonealega-code/greenguard
+2026-12-16T14:13:19.1742520Z  * [new ref]         9ade6895624b5a2874310a016f6845083025c0b8 -> origin/main
+2026-12-16T14:13:19.1749732Z ##[endgroup]
+2026-12-16T14:13:19.1752880Z ##[group]Determining the checkout info
+2026-12-16T14:13:19.1756602Z ##[endgroup]
+2026-12-16T14:13:19.1759028Z [command]/usr/bin/git sparse-checkout disable
+2026-12-16T14:13:19.1818444Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-16T14:13:19.1854276Z ##[group]Checking out the ref
+2026-12-16T14:13:19.1858511Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-16T14:13:19.2252878Z Switched to a new branch 'main'
+2026-12-16T14:13:19.2258712Z branch 'main' set up to track 'origin/main'.
+2026-12-16T14:13:19.2269844Z ##[endgroup]
+2026-12-16T14:13:19.2325987Z [command]/usr/bin/git log -1 --format=%H
+2026-12-16T14:13:19.2377066Z 9ade6895624b5a2874310a016f6845083025c0b8
