@@ -15,12 +15,21 @@ export const TUTORIAL_STORAGE_KEY = '@greenguard_tutorial_seen';
 
 // Session flag ensures the intro guide shows on app launch, then stays dismissed once skipped/finished.
 let sessionIntroDone = false;
+let persistedIntroDone = false;
+
+// Restore the persisted "seen" flag once at startup so the guide does not replay
+// on every app restart. _layout.tsx awaits this before routing.
+export const tutorialSeenReady: Promise<void> = AsyncStorage.getItem(TUTORIAL_STORAGE_KEY)
+  .then((value) => {
+    persistedIntroDone = value === 'true';
+  })
+  .catch(() => undefined);
 
 /**
  * Returns whether the user has already skipped or finished the intro in this app session.
  */
 export function isSessionIntroDone(): boolean {
-  return sessionIntroDone;
+  return sessionIntroDone || persistedIntroDone;
 }
 
 /**
@@ -194,14 +203,28 @@ const TUTORIAL_STEPS: TutorialStep[] = [
 type TutorialContentProps = {
   mode: 'fullscreen' | 'modal';
   onFinish: () => void;
+  // Controlled step index (used by welcome.tsx so the Android back button can step back).
+  stepIndex?: number;
+  onStepChange?: (index: number) => void;
 };
 
 /**
  * Shared 4-step senior-friendly tutorial experience used by both first-launch onboarding
  * (`welcome.tsx`) and the on-demand `App Guide` modal (`TutorialModal.tsx`).
  */
-export default function TutorialContent({ mode, onFinish }: TutorialContentProps) {
-  const [stepIndex, setStepIndex] = useState(0);
+export default function TutorialContent({
+  mode,
+  onFinish,
+  stepIndex: controlledStep,
+  onStepChange,
+}: TutorialContentProps) {
+  const [internalStep, setInternalStep] = useState(0);
+  const stepIndex = controlledStep ?? internalStep;
+  const setStepIndex = (next: number | ((prev: number) => number)) => {
+    const value = typeof next === 'function' ? next(stepIndex) : next;
+    if (onStepChange) onStepChange(value);
+    else setInternalStep(value);
+  };
 
   const step = TUTORIAL_STEPS[stepIndex];
   const isFirst = stepIndex === 0;

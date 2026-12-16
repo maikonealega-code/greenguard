@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
+  BackHandler,
   Image,
   KeyboardAvoidingView,
   Modal,
@@ -30,6 +31,7 @@ import {
 import { COLORS } from '../constants/colors';
 import {
   auth,
+  isSignInRequired,
   registerWithEmail,
   sendResetEmail,
   signInWithEmail,
@@ -90,8 +92,10 @@ export default function AuthScreen() {
   const insets = useSafeAreaInsets();
   const otpConfigured = isGmailOtpConfigured();
 
-  // Top-level auth mode & active Sign-Up slide (1..7)
-  const [mode, setMode] = useState<AuthMode>('signup');
+  // Top-level auth mode & active Sign-Up slide (1..7).
+  // Returning users (e.g. right after signing out) should see Log in first,
+  // not the 7-slide registration wizard.
+  const [mode, setMode] = useState<AuthMode>(() => (isSignInRequired() ? 'login' : 'signup'));
   const [signupSlide, setSignupSlide] = useState<SignupSlide>(1);
 
   // Slide 1 — Legal Name
@@ -511,11 +515,24 @@ export default function AuthScreen() {
     }
   };
 
-  const handleBackToWelcome = async () => {
+  const handleBackToWelcome = useCallback(async () => {
     setErrorMsg(null);
-    await saveDraftForSlide(1);
+    if (mode === 'signup') {
+      await saveDraftForSlide(1);
+    }
     router.replace('/welcome');
-  };
+  }, [mode, router, saveDraftForSlide]);
+
+  // Android hardware / browser back from the sign-in form goes to the
+  // Get Started page instead of staying on Log in.
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      void handleBackToWelcome();
+      return true;
+    });
+    return () => sub.remove();
+  }, [handleBackToWelcome]);
 
   const handleOtpDigitChange = (index: number, raw: string) => {
     const cleaned = raw.replace(/\D/g, '');
@@ -798,6 +815,15 @@ export default function AuthScreen() {
 
           {mode === 'login' ? (
             <View>
+              <TouchableOpacity
+                style={styles.loginBackBtn}
+                onPress={() => void handleBackToWelcome()}
+                disabled={submitting}
+                activeOpacity={0.85}
+              >
+                <Ionicons name="arrow-back" size={18} color={COLORS.forest} />
+                <Text style={styles.loginBackText}>Back to Get Started</Text>
+              </TouchableOpacity>
               <Text style={styles.cardHeading}>Hi, Welcome back!</Text>
               <Text style={styles.cardSub}>
                 Sign in once — GreenGuard keeps you logged in automatically on this phone.
@@ -1770,6 +1796,17 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: COLORS.text,
   },
+  loginBackBtn: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingVertical: 4,
+    paddingRight: 8,
+    marginBottom: 2,
+  },
+  loginBackText: { color: COLORS.forest, fontSize: 13, fontWeight: '700' },
+
   forgotLink: { alignSelf: 'flex-end', marginTop: 8, marginBottom: 14 },
   forgotLinkText: { color: COLORS.forest, fontSize: 12, fontWeight: '700' },
 

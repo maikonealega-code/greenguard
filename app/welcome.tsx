@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   Animated,
+  BackHandler,
   Easing,
   Image,
   ScrollView,
@@ -23,6 +24,7 @@ export default function WelcomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [showGuide, setShowGuide] = useState(false);
+  const [guideStep, setGuideStep] = useState(0);
   const entrance = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -37,6 +39,21 @@ export default function WelcomeScreen() {
     return () => animation.stop();
   }, [entrance]);
 
+  // Android back button: inside the guide it steps back; on step 1 it returns
+  // to the Get Started page instead of leaving the app.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!showGuide) return false;
+      if (guideStep > 0) {
+        setGuideStep((prev) => prev - 1);
+      } else {
+        setShowGuide(false);
+      }
+      return true;
+    });
+    return () => sub.remove();
+  }, [guideStep, showGuide]);
+
   const finishIntro = async () => {
     await markTutorialSeen();
     const cached = await getCachedCitizenProfile();
@@ -48,7 +65,14 @@ export default function WelcomeScreen() {
   };
 
   if (showGuide) {
-    return <TutorialContent mode="fullscreen" onFinish={finishIntro} />;
+    return (
+      <TutorialContent
+        mode="fullscreen"
+        stepIndex={guideStep}
+        onStepChange={setGuideStep}
+        onFinish={finishIntro}
+      />
+    );
   }
 
   const entranceStyle = {

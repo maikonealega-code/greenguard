@@ -17,7 +17,10 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { isSessionIntroDone, TUTORIAL_STORAGE_KEY } from '../components/TutorialContent';
+import {
+  isSessionIntroDone,
+  tutorialSeenReady,
+} from '../components/TutorialContent';
 import { COLORS } from '../constants/colors';
 import { ThemeProvider } from '../constants/theme';
 import { useAuthSession } from '../hooks/useAuthSession';
@@ -41,23 +44,42 @@ function RootLayout() {
   segmentsRef.current = segments;
   const rootNavState = useRootNavigationState();
   const { user, ready: authReady, gateReady, signInRequired } = useAuthSession();
-  const gateCleared = isSessionIntroDone() || segments[0] === 'welcome';
+  const [tutorialReady, setTutorialReady] = useState(false);
+
+  useEffect(() => {
+    void tutorialSeenReady.then(() => setTutorialReady(true));
+  }, []);
+
+  const introCleared = tutorialReady && isSessionIntroDone();
+  // While the intro is on screen the gate counts as cleared so the sign-in
+  // redirect cannot yank the user off the welcome page mid-guide.
+  const gateCleared = introCleared || segments[0] === 'welcome';
   const loginRequired = gateReady && authReady && (signInRequired || !user || user.isAnonymous);
   const loginScreenVisible = loginRequired && segments[0] === 'auth';
   const appGateCleared = gateCleared || loginScreenVisible;
-  const signedOutRouteBlocked = !gateReady || !authReady || (loginRequired && segments[0] !== 'auth');
+  const signedOutRouteBlocked =
+    !tutorialReady ||
+    !gateReady ||
+    !authReady ||
+    (loginRequired && segments[0] !== 'auth' && segments[0] !== 'welcome');
 
   useEffect(() => {
     if (!fontsLoaded || !rootNavState?.key || !gateReady || !authReady) return;
-    if (loginRequired && segments[0] !== 'auth') {
+    // First launch: the welcome guide runs before the sign-in gate —
+    // finishIntro() sends the user to /auth (or Home) when it ends.
+    if (!introCleared) return;
+    // /welcome is allowed while signed out so the hardware/browser back
+    // button from the sign-in form can reach the Get Started page.
+    if (loginRequired && segments[0] !== 'auth' && segments[0] !== 'welcome') {
       router.replace('/auth');
     }
-  }, [authReady, fontsLoaded, gateReady, loginRequired, rootNavState?.key, router, segments, user]);
+  }, [authReady, fontsLoaded, introCleared, gateReady, loginRequired, rootNavState?.key, router, segments, user]);
 
   useEffect(() => {
-    if (!fontsLoaded || gateCleared || !rootNavState?.key || loginRequired) return;
+    if (!fontsLoaded || !tutorialReady || introCleared || !rootNavState?.key) return;
+    if (segments[0] === 'welcome') return;
     router.replace('/welcome');
-  }, [fontsLoaded, gateCleared, loginRequired, rootNavState?.key, segments, router]);
+  }, [fontsLoaded, tutorialReady, introCleared, rootNavState?.key, segments, router]);
 
   useEffect(() => {
     if (fontsLoaded && appGateCleared) {

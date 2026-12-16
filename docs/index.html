@@ -250,44 +250,15 @@
   const btn = document.getElementById('downloadBtn');
   const link = document.getElementById('downloadLink');
   const langs = document.querySelectorAll('.lang-btn');
-  // Fallback APK (last known build) — used if the Expo fetch below fails
-  const FALLBACK_APK = 'https://expo.dev/artifacts/eas/zFIEOBXzejlBVO2fYU6HCg8uFExZnMfvKSshOw8aSKI.apk';
+  // Latest finished EAS build APK (update after each build)
+  const APK_URL = 'https://expo.dev/artifacts/eas/voR6TBokCUQ3kLgpsImmYMwA1iSfXS-k2eLMYDmZCjo.apk';
 
-  // Try to fetch the latest EAS build APK URL from Expo
-  async function fetchApkUrl() {
-    try {
-      const resp = await fetch('https://api.expo.dev/v2/projects/greenguard/builds?platform=android&limit=1', {
-        headers: { 'Expo-Session': '' }
-      });
-      if (!resp.ok) throw new Error('no builds');
-      const data = await resp.json();
-      const build = data[0];
-      if (build && build.status === 'finished' && build.artifacts?.build_url) {
-        btn.disabled = false;
-        btn.textContent = 'Download GreenGuard APK';
-        btn.onclick = () => { location.href = build.artifacts.build_url; };
-        link.style.display = 'inline-block';
-        link.href = build.artifacts.build_url;
-        link.textContent = 'Direct link to GreenGuard.apk';
-      } else {
-        // No finished build found — fall back to the last known APK
-        btn.disabled = false;
-        btn.textContent = 'Download GreenGuard APK';
-        btn.onclick = () => { location.href = FALLBACK_APK; };
-        link.style.display = 'inline-block';
-        link.href = FALLBACK_APK;
-        link.textContent = 'Direct link to GreenGuard.apk';
-      }
-    } catch (e) {
-      btn.textContent = 'Download GreenGuard APK';
-      btn.disabled = false;
-      btn.onclick = () => { location.href = FALLBACK_APK; };
-      link.style.display = 'inline-block';
-      link.href = FALLBACK_APK;
-      link.textContent = 'Direct link to GreenGuard.apk';
-    }
-  }
-  fetchApkUrl();
+  btn.disabled = false;
+  btn.textContent = 'Download GreenGuard APK';
+  btn.onclick = () => { location.href = APK_URL; };
+  link.style.display = 'inline-block';
+  link.href = APK_URL;
+  link.textContent = 'Direct link to GreenGuard.apk';
 
   // Language switcher (visual only — swaps button active state)
   langs.forEach(b => {
