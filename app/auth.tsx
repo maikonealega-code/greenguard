@@ -335,6 +335,12 @@ export default function AuthScreen() {
         if (partial.barangay) setBarangay(partial.barangay);
         if (partial.purok) setPurok(partial.purok);
         if (partial.idType) setIdType(partial.idType);
+        if (partial.idPhotoUrl) setIdPhotoUri(partial.idPhotoUrl);
+        if (partial.selfiePhotoUrl) {
+          setSelfieUri(partial.selfiePhotoUrl);
+          setFaceCheckPassed(Boolean(partial.faceCheckPassed));
+          setFaceCheckNote(partial.faceCheckNote || 'Live face verified.');
+        }
       }
       if (userEmail) setEmail((prev) => prev || userEmail);
       if (emailVerified) setOtpVerified(true);
@@ -636,10 +642,10 @@ export default function AuthScreen() {
         throw new Error('Could not establish user session.');
       }
 
-      // Upload Valid ID and Live Face Selfie to Cloudinary
+      // Upload Valid ID and Live Face Selfie to Cloudinary (reuse existing HTTPS URLs if already uploaded)
       const [uploadedIdUrl, uploadedSelfieUrl] = await Promise.all([
-        uploadPhoto(idPhotoUri!),
-        uploadPhoto(selfieUri!),
+        idPhotoUri!.startsWith('http') ? Promise.resolve(idPhotoUri!) : uploadPhoto(idPhotoUri!),
+        selfieUri!.startsWith('http') ? Promise.resolve(selfieUri!) : uploadPhoto(selfieUri!),
       ]);
 
       if (!uploadedIdUrl || !uploadedSelfieUrl) {

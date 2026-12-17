@@ -1,7 +1,7 @@
 {
   "hosting": {
     "site": "greenguard-42a3b",
-    "public": "dist",
+    "public": "admin",
     "ignore": [
       "firebase.json",
       "**/.*",
@@ -25,12 +25,6 @@
             "value": "no-cache, no-store, must-revalidate"
           }
         ]
-      }
-    ],
-    "rewrites": [
-      {
-        "source": "/admin/**",
-        "destination": "/admin/index.html"
       }
     ]
   },

@@ -1670,7 +1670,7 @@
         <div class="advisory-head">
           <div class="advisory-title-wrap">
             <div class="bubble-icon-circle" aria-hidden="true">👥</div>
-            <div><h2 style="margin:0;color:var(--text);font-size:16px;font-weight:800;">Citizen Account Monitor</h2><div style="font-size:12px;color:var(--text-secondary);">Review resident accounts and manage reporting access. ID and face images are not displayed.</div></div>
+            <div><h2 style="margin:0;color:var(--text);font-size:16px;font-weight:800;">Citizen Account Monitor</h2><div style="font-size:12px;color:var(--text-secondary);">Review resident accounts, Valid IDs, live selfies, and reporting access.</div></div>
           </div>
           <span id="accountMonitorCount" class="hero-pill">Checking access…</span>
         </div>
@@ -1747,6 +1747,21 @@
             <option value="Mixed">🗑️ Mixed / Unsegregated</option>
             <option value="Hazardous">⚠️ Hazardous</option>
             <option value="Clinical">⚕️ Clinical</option>
+            <option value="ResidualPotential">♻️ Residual Potential</option>
+            <option value="ResidualDisposal">🗑️ Residual Disposal</option>
+            <option value="NonBiodegradable">🧱 Non-Biodegradable</option>
+            <option value="Special">⚠️ Special Waste</option>
+            <option value="Recycle">♻️ Recycle</option>
+          </select>
+
+          <select id="originFilter" onchange="render()">
+            <option value="all">All Waste Origins</option>
+            <option value="streets">🛣️ Streets</option>
+            <option value="clinic">🏥 Clinic (Clinical Waste)</option>
+            <option value="junkyard">🏗️ Junkyard</option>
+            <option value="roads">🚗 Roads</option>
+            <option value="markets">🛒 Markets</option>
+            <option value="other">📌 Other</option>
           </select>
 
           <select id="statusFilter" onchange="render()">
@@ -1926,7 +1941,7 @@
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Photo(s)</th><th>Code</th><th>Type</th><th>Location</th><th>Estimated KG</th><th>Details</th><th>Reported</th><th>Reporter</th><th>Status</th><th>Actions</th></tr>
+            <tr><th>Photo(s)</th><th>Code</th><th>Type</th><th>Location</th><th>Estimated KG</th><th>Origin</th><th>Details</th><th>Reported</th><th>Reporter</th><th>Status</th><th>Actions</th></tr>
           </thead>
           <tbody id="reportsBody"></tbody>
         </table>
@@ -2189,9 +2204,65 @@
           <td style="padding:11px 12px;font-size:12px;">${esc(data.email || "No email")}<div style="color:var(--text-secondary);">${esc(data.phone || "No phone")}</div></td>
           <td style="padding:11px 12px;font-size:12px;">${esc(place)}</td>
           <td style="padding:11px 12px;"><span style="display:inline-block;padding:4px 9px;border-radius:20px;font-size:11px;font-weight:700;background:${blocked ? "#FEE2E2" : "var(--green-soft)"};color:${blocked ? "#B91C1C" : "var(--green-dark)"};">${blocked ? "Blocked" : "Active"}</span></td>
-          <td style="padding:11px 12px;"><button type="button" data-account-uid="${esc(id)}" data-account-action="${blocked ? "unblock" : "block"}" class="btn-pill-soft" style="${blocked ? "background:var(--green);color:#fff;" : "background:#FEE2E2;color:#B91C1C;"}">${blocked ? "Restore access" : "Block reporting"}</button></td>
+          <td style="padding:11px 12px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" onclick="openCitizenDetails('${esc(id)}')" class="btn-pill-soft" style="background:var(--surface-muted);color:var(--text);">View Details</button>
+              <button type="button" data-account-uid="${esc(id)}" data-account-action="${blocked ? "unblock" : "block"}" class="btn-pill-soft" style="${blocked ? "background:var(--green);color:#fff;" : "background:#FEE2E2;color:#B91C1C;"}">${blocked ? "Restore access" : "Block reporting"}</button>
+            </div>
+          </td>
         </tr>`;
       }).join("");
+    };
+
+    window.openCitizenDetails = (uid) => {
+      const entry = citizenAccounts.find((item) => item.id === uid);
+      if (!entry) return;
+      const d = entry.data || {};
+      const name = d.fullName || [d.firstName, d.middleName, d.lastName, d.suffix].filter(Boolean).join(" ") || "Name not provided";
+      const idPhoto = d.idPhotoUrl ? safeUrl(d.idPhotoUrl) : null;
+      const selfiePhoto = d.selfiePhotoUrl ? safeUrl(d.selfiePhotoUrl) : null;
+      const avatarPhoto = d.profilePhotoUrl ? safeUrl(d.profilePhotoUrl) : null;
+      const blocked = d.isBanned === true;
+
+      document.getElementById("modalBox").innerHTML = `
+        <div class="modal-head">
+          <h3 style="margin:0; color:var(--green);">Citizen Account Details</h3>
+          <button class="modal-close" onclick="closeReport()">×</button>
+        </div>
+
+        ${avatarPhoto ? `
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;padding:10px 12px;background:var(--surface-muted);border-radius:14px;">
+            <img src="${esc(avatarPhoto)}" alt="Profile avatar" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid var(--green);" />
+            <div>
+              <div style="font-weight:800;color:var(--text);font-size:15px;">${esc(name)}</div>
+              <div style="font-size:11.5px;color:var(--text-secondary);">Custom Profile Avatar</div>
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="field"><div class="k">Full Legal Name</div><div class="v">${esc(name)}</div></div>
+        <div class="field"><div class="k">User ID</div><div class="v" style="font-family:monospace;font-size:12px;word-break:break-all;">${esc(uid)}</div></div>
+        <div class="field"><div class="k">Age &amp; Gender</div><div class="v">${esc(d.age || "—")} yrs old • ${esc(d.gender || "—")}</div></div>
+        <div class="field"><div class="k">Gmail</div><div class="v">${esc(d.email || "—")}</div></div>
+        <div class="field"><div class="k">Mobile Number</div><div class="v">${esc(d.phone || "—")}</div></div>
+        <div class="field"><div class="k">Barangay / Purok</div><div class="v">${esc([d.barangay, d.purok].filter(Boolean).join(" · ") || "—")}</div></div>
+        <div class="field"><div class="k">Complete Address</div><div class="v">${esc(d.address || "—")}</div></div>
+        <div class="field"><div class="k">Valid ID Type</div><div class="v">${esc(d.idType || "—")}</div></div>
+        <div class="field"><div class="k">Verification Status</div><div class="v" style="text-transform:capitalize;font-weight:700;">${esc(d.verificationStatus || "pending")} • ${d.faceCheckPassed ? "Face Verified" : "Face Pending"}</div></div>
+        <div class="field"><div class="k">Reporting Access</div><div class="v" style="font-weight:700;color:${blocked ? "#B91C1C" : "var(--green-dark)"};">${blocked ? "Blocked" : "Active"}</div></div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px;">
+          <div>
+            <div class="k" style="margin-bottom:6px;">Valid ID Photo</div>
+            ${idPhoto ? `<img src="${esc(idPhoto)}" alt="Valid ID" style="width:100%;height:190px;object-fit:contain;border-radius:12px;border:1px solid var(--border);background:var(--surface-muted);" />` : `<div style="padding:24px;text-align:center;border-radius:12px;background:var(--surface-muted);color:var(--muted);font-size:12px;">No ID photo</div>`}
+          </div>
+          <div>
+            <div class="k" style="margin-bottom:6px;">Live Selfie</div>
+            ${selfiePhoto ? `<img src="${esc(selfiePhoto)}" alt="Live Selfie" style="width:100%;height:190px;object-fit:cover;border-radius:12px;border:1px solid var(--border);background:var(--surface-muted);" />` : `<div style="padding:24px;text-align:center;border-radius:12px;background:var(--surface-muted);color:var(--muted);font-size:12px;">No live selfie</div>`}
+          </div>
+        </div>
+      `;
+      document.getElementById("modalBackdrop").classList.add("open");
     };
 
     async function loadCitizenAccountMonitor(user) {
@@ -2273,15 +2344,25 @@
         button.disabled = false;
       }
     });
-    onAuthStateChanged(auth, (user) => {
+    onAuthStateChanged(auth, async (user) => {
       document.getElementById("login").style.display = user ? "none" : "block";
-      document.getElementById("dashboard").style.display = user ? "block" : "none";
-      if (unsubscribe) { unsubscribe(); unsubscribe = null; }
-      if (unsubscribeCitizenAccounts) { unsubscribeCitizenAccounts(); unsubscribeCitizenAccounts = null; }
-      if (unsubscribeModerationLogs) { unsubscribeModerationLogs(); unsubscribeModerationLogs = null; }
-      accountMonitorAdmin = null;
-      citizenAccounts = [];
       if (user) {
+        // Check if user is approved MENRO admin before showing dashboard
+        const adminCheck = await checkAdminStatus(user);
+        if (!adminCheck) {
+          // Not an approved admin — show login screen, hide dashboard
+          document.getElementById("dashboard").style.display = "none";
+          document.getElementById("login").style.display = "block";
+          if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+          if (unsubscribeCitizenAccounts) { unsubscribeCitizenAccounts(); unsubscribeCitizenAccounts = null; }
+          if (unsubscribeModerationLogs) { unsubscribeModerationLogs(); unsubscribeModerationLogs = null; }
+          accountMonitorAdmin = null;
+          citizenAccounts = [];
+          allReports = [];
+          return;
+        }
+        // User is approved admin — show dashboard and load data
+        document.getElementById("dashboard").style.display = "block";
         initMap();
         loadReports();
         loadCitizenAccountMonitor(user);
@@ -2290,9 +2371,26 @@
           Notification.requestPermission();
         }
       } else {
+        document.getElementById("dashboard").style.display = "none";
         allReports = [];
+        if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+        if (unsubscribeCitizenAccounts) { unsubscribeCitizenAccounts(); unsubscribeCitizenAccounts = null; }
+        if (unsubscribeModerationLogs) { unsubscribeModerationLogs(); unsubscribeModerationLogs = null; }
+        accountMonitorAdmin = null;
+        citizenAccounts = [];
       }
     });
+
+    async function checkAdminStatus(user) {
+      try {
+        const roleSnapshot = await getDoc(doc(db, "fleetAdmins", user.uid));
+        const role = roleSnapshot.exists() ? roleSnapshot.data() : null;
+        return role && role.active === true && role.role === "admin";
+      } catch (error) {
+        console.error("Admin status check failed:", error);
+        return false;
+      }
+    }
 
     function initMap() {
       if (leafletMap) return;
@@ -3189,7 +3287,23 @@
       const codeSearch = (document.getElementById("codeSearch")?.value || "").toUpperCase().trim();
       const purokSearch = (document.getElementById("purokFilter")?.value || "").toLowerCase().trim();
       const typeFilter = document.getElementById("typeFilter")?.value || "all";
+      const originFilter = document.getElementById("originFilter")?.value || "all";
       const statusFilter = document.getElementById("statusFilter")?.value || "all";
+
+      const formatWasteOrigin = (r) => {
+        const map = {
+          streets: 'Streets',
+          clinic: 'Clinic (Clinical Waste)',
+          junkyard: 'Junkyard',
+          roads: 'Roads',
+          markets: 'Markets',
+        };
+        if (!r.wasteOrigin) return '—';
+        if (r.wasteOrigin === 'other') {
+          return r.wasteOriginOther ? `Other: ${r.wasteOriginOther}` : 'Other';
+        }
+        return map[r.wasteOrigin] || r.wasteOrigin;
+      };
 
       // 📅 Calendar Date Range Filtering
       const dateStartVal = document.getElementById("dateStart")?.value;
@@ -3199,6 +3313,7 @@
 
       list = list.filter((r) => {
         if (typeFilter !== 'all' && r.wasteType !== typeFilter) return false;
+        if (originFilter !== 'all' && (r.wasteOrigin || '') !== originFilter) return false;
         if (statusFilter !== 'all' && (r.status || 'pending') !== statusFilter) return false;
         if (search) {
           const matchLoc = (r.location || "").toLowerCase().includes(search);
@@ -3224,10 +3339,14 @@
       const counts = { pending: 0, "in-progress": 0, resolved: 0 };
       const typeCounts = { General: 0, Mixed: 0, Hazardous: 0, Clinical: 0 };
       const locFreq = {};
+      let totalEstimatedKg = 0;
       list.forEach((r) => {
         counts[r.status || 'pending'] = (counts[r.status || 'pending'] || 0) + 1;
         const wt = typeCounts[r.wasteType] !== undefined ? r.wasteType : 'General';
         typeCounts[wt]++;
+        if (typeof r.estimatedKilo === 'number' && Number.isFinite(r.estimatedKilo)) {
+          totalEstimatedKg += r.estimatedKilo;
+        }
         const locKey = (r.location || '').trim();
         if (locKey) locFreq[locKey] = (locFreq[locKey] || 0) + 1;
       });
@@ -3276,7 +3395,7 @@
                 <h3 class="bento-title">Cleanup Operations</h3>
                 <div class="bento-sub">Click any status tile to filter queue</div>
               </div>
-              <span class="bento-tag">${(startDate || endDate) ? 'Filtered Period' : 'Live Overview'}</span>
+              <span class="bento-tag">${totalEstimatedKg > 0 ? `${totalEstimatedKg.toFixed(1)} kg total` : ((startDate || endDate) ? 'Filtered Period' : 'Live Overview')}</span>
             </div>
             <div class="ops-body">
               <div class="ring-widget" title="Resolution Clear Rate">
@@ -3491,12 +3610,17 @@
         const row = document.createElement("tr");
         const reporterTag = r.userId ? r.userId.slice(-4).toUpperCase() : "----";
         const kgCell = r.estimatedKilo ? `<span style="font-weight:700;color:var(--green-dark);font-size:13px;">${esc(r.estimatedKilo)} kg</span>` : `<span style="color:var(--muted);font-size:12px;">—</span>`;
+        const originLabel = formatWasteOrigin(r);
+        const originCell = r.wasteOrigin
+          ? `<span style="display:inline-block;background:var(--surface-muted);color:var(--text);font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap;">${esc(originLabel)}</span>`
+          : `<span style="color:var(--muted);font-size:12px;">—</span>`;
         row.innerHTML = `
           <td>${photoCell}</td>
           <td style="font-family:var(--font-mono);font-size:11.5px;font-weight:700;color:var(--ocean-blue);white-space:nowrap;letter-spacing:0.4px;">${esc(r.reportCode || "—")}</td>
           <td><span class="type-badge type-${esc(r.wasteType)}">${wasteIcon} ${esc(r.wasteType)}</span></td>
           <td>${esc(r.location)}</td>
           <td style="text-align:center;">${kgCell}</td>
+          <td>${originCell}</td>
           <td>${esc(r.message)}</td>
           <td style="color:var(--muted); font-size:12px;">${esc(formatDate(r.timestamp))}</td>
           <td style="max-width:140px;">
@@ -3651,8 +3775,8 @@
         ${galleryHtml}
 
         <div class="field"><div class="k">Waste Type</div><div class="v"><span class="type-badge type-${esc(r.wasteType)}">${wasteIcon} ${esc(r.wasteType)} Waste</span></div></div>
-        <div class="field"><div class="k">Estimated KG</div><div class="v">${esc(r.estimatedKilo || "—")} kg</div></div>
-        <div class="field"><div class="k">Waste Origin</div><div class="v">${esc(r.wasteOrigin || "—")}${r.wasteOriginOther ? ` (${esc(r.wasteOriginOther)})` : ""}</div></div>
+        <div class="field"><div class="k">Estimated KG</div><div class="v">${esc(r.estimatedKilo || "—")}${r.estimatedKilo ? ' kg' : ''}</div></div>
+        <div class="field"><div class="k">Waste Origin</div><div class="v">${esc(({ streets: 'Streets', clinic: 'Clinic (Clinical Waste)', junkyard: 'Junkyard', roads: 'Roads', markets: 'Markets' }[r.wasteOrigin]) || (r.wasteOrigin === 'other' ? (r.wasteOriginOther ? `Other: ${r.wasteOriginOther}` : 'Other') : (r.wasteOrigin || '—')))}</div></div>
         <div class="field"><div class="k">Location Address</div><div class="v">${esc(r.location)}</div></div>
         <div class="field"><div class="k">Resident's Description</div><div class="v">${esc(r.message)}</div></div>
         <div class="field"><div class="k">Report Code</div><div class="v" style="font-size:16px;font-weight:800;color:#0284C7;letter-spacing:1px;">${esc(r.reportCode || "—")}</div></div>

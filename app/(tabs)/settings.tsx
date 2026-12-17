@@ -11,6 +11,8 @@ import BubbleBackground from '../../components/BubbleBackground';
 import { signOutAndRequireSignIn } from '../../firebase';
 import { useAuthSession } from '../../hooks/useAuthSession';
 import { cancelCollectionReminders, isReminderEnabled, scheduleWeeklyCollectionReminders } from '../../utils/notifications';
+import { uploadPhoto } from '../../utils/offlineSync';
+import { fetchCitizenProfile, updateCitizenProfilePhoto } from '../../utils/userProfile';
 
 const PROFILE_PHOTO_KEY = 'greenguard_profile_photo_uri';
 
@@ -47,6 +49,13 @@ export default function SettingsScreen() {
             await AsyncStorage.removeItem(PROFILE_PHOTO_KEY);
           }
         }
+        if (!storedPhoto && !user.isAnonymous) {
+          const citizenProfile = await fetchCitizenProfile(user.uid);
+          if (citizenProfile?.profilePhotoUrl) {
+            storedPhoto = citizenProfile.profilePhotoUrl;
+            await AsyncStorage.setItem(key, storedPhoto);
+          }
+        }
         if (active) setProfilePhoto(storedPhoto);
       } catch {
         if (active) setProfilePhoto(null);
@@ -79,6 +88,15 @@ export default function SettingsScreen() {
       if (!user?.uid) throw new Error('Account is not ready');
       await AsyncStorage.setItem(`${PROFILE_PHOTO_KEY}:${user.uid}`, uri);
       setProfilePhoto(uri);
+
+      if (!user.isAnonymous) {
+        const uploadedUrl = await uploadPhoto(uri);
+        if (uploadedUrl) {
+          await AsyncStorage.setItem(`${PROFILE_PHOTO_KEY}:${user.uid}`, uploadedUrl);
+          setProfilePhoto(uploadedUrl);
+          await updateCitizenProfilePhoto(user.uid, uploadedUrl).catch(() => undefined);
+        }
+      }
     } catch {
       Alert.alert('Could not update photo', 'Please try again.');
     } finally {
@@ -96,6 +114,9 @@ export default function SettingsScreen() {
         onPress: async () => {
           await AsyncStorage.removeItem(`${PROFILE_PHOTO_KEY}:${user.uid}`).catch(() => undefined);
           setProfilePhoto(null);
+          if (!user.isAnonymous) {
+            await updateCitizenProfilePhoto(user.uid, null).catch(() => undefined);
+          }
         },
       },
     ]);
@@ -152,7 +173,7 @@ export default function SettingsScreen() {
   return (
     <View style={styles.page}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()} accessibilityLabel="Go back">
+        <TouchableOpacity style={styles.backButton} onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))} accessibilityLabel="Go back">
           <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Settings</Text>
@@ -188,24 +209,24 @@ export default function SettingsScreen() {
               <Text style={styles.removePhotoText}>Remove picture</Text>
             </TouchableOpacity>
           )}
-          <View style={styles.divider} />
           {user && !user.isAnonymous ? (
-            <TouchableOpacity style={styles.logoutRow} onPress={confirmLogout} activeOpacity={0.75}>
-              <Ionicons name="log-out-outline" size={20} color={colors.danger} />
-              <Text style={styles.logoutText}>Sign out</Text>
-              <Ionicons name="chevron-forward" size={17} color={colors.muted} />
-            </TouchableOpacity>
-          ) : null}
-          <View style={styles.divider} />
-          {user && !user.isAnonymous ? (
-            <TouchableOpacity style={styles.settingRow} onPress={() => router.push('/profile')} activeOpacity={0.75}>
-              <View style={styles.iconBox}><Ionicons name="person-outline" size={20} color={colors.forest} /></View>
-              <View style={styles.rowCopy}>
-                <Text style={styles.rowTitle}>View Profile</Text>
-                <Text style={styles.rowSubtitle}>See your full citizen profile</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.muted} />
-            </TouchableOpacity>
+            <>
+              <View style={styles.divider} />
+              <TouchableOpacity style={styles.settingRow} onPress={() => router.push('/profile')} activeOpacity={0.75}>
+                <View style={styles.iconBox}><Ionicons name="person-outline" size={20} color={colors.forest} /></View>
+                <View style={styles.rowCopy}>
+                  <Text style={styles.rowTitle}>View Profile</Text>
+                  <Text style={styles.rowSubtitle}>See your full citizen profile</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+              </TouchableOpacity>
+              <View style={styles.divider} />
+              <TouchableOpacity style={styles.logoutRow} onPress={confirmLogout} activeOpacity={0.75}>
+                <View style={styles.logoutIconBox}><Ionicons name="log-out-outline" size={20} color={colors.danger} /></View>
+                <Text style={styles.logoutText}>Sign out</Text>
+                <Ionicons name="chevron-forward" size={17} color={colors.muted} />
+              </TouchableOpacity>
+            </>
           ) : null}
         </View>
 
@@ -290,7 +311,8 @@ function makeStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
     rowTitle: { color: colors.text, fontFamily: FONTS.semiBold, fontSize: FONT_SIZE.sm },
     rowSubtitle: { color: colors.textSecondary, fontFamily: FONTS.regular, fontSize: FONT_SIZE.xs, marginTop: 2 },
     divider: { height: 1, backgroundColor: colors.border, marginLeft: 62 },
-    logoutRow: { minHeight: 54, marginTop: 22, paddingHorizontal: 14, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: colors.cardBg, borderWidth: 1, borderColor: colors.border },
+    logoutRow: { minHeight: 58, paddingHorizontal: 13, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 11 },
+    logoutIconBox: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#FEE2E2', alignItems: 'center', justifyContent: 'center' },
     logoutText: { flex: 1, color: colors.danger, fontFamily: FONTS.semiBold, fontSize: FONT_SIZE.sm },
     footer: { textAlign: 'center', color: colors.muted, fontFamily: FONTS.regular, fontSize: FONT_SIZE.xs, marginTop: 18 },
   });

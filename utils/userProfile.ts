@@ -26,6 +26,7 @@ export interface CitizenProfile {
   idType: string;
   idPhotoUrl: string;
   selfiePhotoUrl: string;
+  profilePhotoUrl?: string | null;
   faceCheckPassed: boolean;
   faceCheckNote: string;
   verificationStatus: CitizenVerificationStatus;
@@ -112,6 +113,103 @@ export async function saveCitizenProfile(profile: CitizenProfile): Promise<void>
     { merge: true }
   );
   await setCachedCitizenProfile(profile);
+}
+
+/**
+ * Updates only the user's display avatar (`profilePhotoUrl`) in Firestore and local cache,
+ * keeping `selfiePhotoUrl` and `idPhotoUrl` untouched for MENRO verification integrity.
+ */
+export async function updateCitizenProfilePhoto(
+  uid: string,
+  profilePhotoUrl: string | null
+): Promise<void> {
+  const updatedAt = new Date().toISOString();
+  await setDoc(
+    doc(db, 'users', uid),
+    {
+      profilePhotoUrl,
+      updatedAt,
+      updatedAtServer: serverTimestamp(),
+    },
+    { merge: true }
+  );
+  const cached = await getCachedCitizenProfile();
+  if (cached && cached.uid === uid) {
+    await setCachedCitizenProfile({
+      ...cached,
+      profilePhotoUrl,
+      updatedAt,
+    });
+  }
+}
+
+/**
+ * Updates the citizen's Valid ID type and photo URL, resetting verificationStatus to
+ * `pending` so MENRO can review the newly submitted ID.
+ */
+export async function updateCitizenValidId(
+  uid: string,
+  idType: string,
+  idPhotoUrl: string
+): Promise<void> {
+  const updatedAt = new Date().toISOString();
+  await setDoc(
+    doc(db, 'users', uid),
+    {
+      idType,
+      idPhotoUrl,
+      verificationStatus: 'pending',
+      updatedAt,
+      updatedAtServer: serverTimestamp(),
+    },
+    { merge: true }
+  );
+  const cached = await getCachedCitizenProfile();
+  if (cached && cached.uid === uid) {
+    await setCachedCitizenProfile({
+      ...cached,
+      idType,
+      idPhotoUrl,
+      verificationStatus: 'pending',
+      updatedAt,
+    });
+  }
+}
+
+/**
+ * Updates the citizen's live verification selfie via front-camera FaceScannerModal,
+ * resetting verificationStatus to `pending` for MENRO review.
+ */
+export async function updateCitizenLiveSelfie(
+  uid: string,
+  selfiePhotoUrl: string,
+  faceCheckPassed: boolean,
+  faceCheckNote: string
+): Promise<void> {
+  const updatedAt = new Date().toISOString();
+  await setDoc(
+    doc(db, 'users', uid),
+    {
+      selfiePhotoUrl,
+      faceCheckPassed,
+      faceCheckNote,
+      verificationStatus: 'pending',
+      updatedAt,
+      updatedAtServer: serverTimestamp(),
+    },
+    { merge: true }
+  );
+  const cached = await getCachedCitizenProfile();
+  if (cached && cached.uid === uid) {
+    await setCachedCitizenProfile({
+      ...cached,
+      selfiePhotoUrl,
+      faceCheckPassed,
+      faceCheckNote,
+      verificationStatus: 'pending',
+      updatedAt,
+    });
+  }
 }
 
 async function uriToDataUrl(uri: string): Promise<string> {

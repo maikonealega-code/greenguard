@@ -20,6 +20,7 @@ import {
   isSessionIntroDone,
   tutorialSeenReady,
 } from '../components/TutorialContent';
+import AdvisoryBannerListener from '../components/AdvisoryBannerListener';
 import { COLORS } from '../constants/colors';
 import { ThemeProvider } from '../constants/theme';
 import { useAuthSession } from '../hooks/useAuthSession';
@@ -95,9 +96,9 @@ function RootLayout() {
           <Stack.Screen name="auth" options={{ title: 'Account' }} />
           <Stack.Screen name="profile" options={{ title: 'Profile' }} />
           <Stack.Screen name="(tabs)" options={{ title: 'GreenGuard' }} />
-          <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         </Stack>
         {(!appGateCleared || signedOutRouteBlocked) && <View style={[StyleSheet.absoluteFill, styles.splashOverlay]} />}
+        <AdvisoryBannerListener enabled={Boolean(user && !user.isAnonymous && !loginRequired)} />
       </View>
     </ThemeProvider>
   );

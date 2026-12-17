@@ -32,11 +32,13 @@ import {
 import { db } from '../../firebase';
 
 import { COLORS } from '../../constants/colors';
+import { useAppTheme } from '../../constants/theme';
 import { FONTS, FONT_SIZE } from '../../constants/typography';
 
 export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useAppTheme();
   const [stats, setStats] = useState({ total: 0, pending: 0, resolved: 0 });
 
   useEffect(() => {
@@ -57,6 +59,8 @@ export default function HomeScreen() {
         pending,
         resolved,
       });
+    }, () => {
+      // Ignore transient permission-denied when signed out
     });
     return unsub;
   }, []);
@@ -256,7 +260,7 @@ export default function HomeScreen() {
         </View>
 
         {/* Curved Off-White Content Sheet */}
-        <View style={styles.contentSheet}>
+        <View style={[styles.contentSheet, { backgroundColor: colors.bg }]}>
           {/* 1. Primary Action Banner (Handcrafted Civic CTA) */}
           <TouchableOpacity
             style={styles.reportBanner}

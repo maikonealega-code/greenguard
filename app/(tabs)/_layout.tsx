@@ -4,11 +4,13 @@ import { useEffect } from "react";
 import { AppState, Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { COLORS } from "../../constants/colors";
+import { useAppTheme } from "../../constants/theme";
 import { FONTS } from "../../constants/typography";
 import { syncOfflineReports } from "../../utils/offlineSync";
 
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
+  const { colors, darkMode } = useAppTheme();
   const bottomPad = Platform.OS === "ios" ? Math.max(insets.bottom, 20) : Math.max(insets.bottom, 10);
 
   useEffect(() => {
@@ -27,8 +29,8 @@ export default function TabLayout() {
         headerShown: false,
         tabBarAllowFontScaling: false,
         tabBarStyle: {
-          backgroundColor: COLORS.tabBg,
-          borderTopColor: COLORS.border,
+          backgroundColor: colors.tabBg,
+          borderTopColor: colors.border,
           borderTopWidth: 1,
           height: 58 + bottomPad,
           paddingBottom: bottomPad,
@@ -40,8 +42,8 @@ export default function TabLayout() {
           shadowOpacity: 0.08,
           shadowRadius: 12,
         },
-        tabBarActiveTintColor: COLORS.forest,
-        tabBarInactiveTintColor: "#7A8A80",
+        tabBarActiveTintColor: darkMode ? '#4ADE80' : colors.forest,
+        tabBarInactiveTintColor: colors.muted,
         tabBarItemStyle: {
           paddingHorizontal: 0,
         },

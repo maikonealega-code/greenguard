@@ -38,6 +38,7 @@ import {
 } from '../../utils/wasteScanner';
 
 import { COLORS } from '../../constants/colors';
+import { useAppTheme } from '../../constants/theme';
 import { FONTS, FONT_SIZE } from '../../constants/typography';
 
 type WasteType = 'General' | 'Mixed' | 'Hazardous' | 'Clinical' | 'ResidualPotential' | 'ResidualDisposal' | 'NonBiodegradable' | 'Special' | 'Recycle';
@@ -127,6 +128,7 @@ const checkBuugBoundary = (
 export default function ReportScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useAppTheme();
   const [wasteType, setWasteType] = useState<WasteType>('General');
   const [message, setMessage] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
@@ -547,7 +549,7 @@ export default function ReportScreen() {
         <Text style={styles.subtitle}>Help keep Buug clean and safe.</Text>
       </View>
 
-      <View style={styles.container}>
+      <View style={[styles.container, { backgroundColor: colors.bg }]}>
       <Text style={[styles.label, { marginTop: 4 }]}>Select Waste Category</Text>
       <View style={styles.categoryGrid}>
         {WASTE_CATEGORIES.map((item) => {

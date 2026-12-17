@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { db, subscribeAuthState } from '../../firebase';
 
 import { COLORS } from '../../constants/colors';
+import { useAppTheme } from '../../constants/theme';
 import { FONTS, FONT_SIZE } from '../../constants/typography';
 
 type WasteCategory =
@@ -72,6 +73,7 @@ type Report = {
 
 export default function DashboardScreen() {
   const insets = useSafeAreaInsets();
+  const { colors } = useAppTheme();
   const [reports, setReports] = useState<Report[]>([]);
   const [loaded, setLoaded] = useState(false);
 
@@ -226,7 +228,7 @@ export default function DashboardScreen() {
       </View>
 
       <ScrollView
-        style={styles.sheetScroll}
+        style={[styles.sheetScroll, { backgroundColor: colors.bg }]}
         contentContainerStyle={styles.contentSheet}
         showsVerticalScrollIndicator={false}
       >

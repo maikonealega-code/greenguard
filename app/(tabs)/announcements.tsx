@@ -4,6 +4,7 @@ import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { Ionicons } from '@expo/vector-icons';
 import { db } from '../../firebase';
 import { COLORS } from '../../constants/colors';
+import { useAppTheme } from '../../constants/theme';
 import { FONTS, FONT_SIZE } from '../../constants/typography';
 
 type Advisory = {
@@ -24,6 +25,7 @@ const TYPE_LABELS: Record<string, string> = {
 const TYPE_ICONS: Record<string, string> = { power_cut: '⚡', meeting: '🏛️', alert: '⚠️', truck: '🚛', general: '📢' };
 
 export default function AnnouncementsScreen() {
+  const { colors } = useAppTheme();
   const [items, setItems] = useState<Advisory[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -43,14 +45,14 @@ export default function AnnouncementsScreen() {
   }, []);
 
   return (
-    <ScrollView style={s.page} contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false}>
+    <ScrollView style={[s.page, { backgroundColor: colors.bg }]} contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false}>
       <View style={s.header}>
         <View style={s.heading}>
           <View style={s.headingIcon}><Ionicons name="megaphone" size={22} color="#FFFFFF" /></View>
           <View><Text style={s.title}>Public Advisories</Text><Text style={s.subtitle}>Official updates from MENRO Buug</Text></View>
         </View>
       </View>
-      <View style={s.content}>
+      <View style={[s.content, { backgroundColor: colors.bg }]}>
       {loading && <ActivityIndicator color={COLORS.forest} style={{ marginTop: 30 }} />}
       {!!error && <Text style={s.empty}>{error}</Text>}
       {!loading && !error && items.length === 0 && (
@@ -60,7 +62,7 @@ export default function AnnouncementsScreen() {
         const type = a.type || 'general';
         const date = a.date || a.createdAt?.toDate?.().toLocaleDateString() || '';
         return (
-          <View key={a.id} style={s.letter}>
+          <View key={a.id} style={[s.letter, { backgroundColor: colors.cardBg, borderColor: colors.border }]}>
             <View style={s.letterTop}>
               <Image source={require('../../assets/images/menro-buug-seal.jpeg')} style={s.sealImage} resizeMode="cover" />
               <Text style={s.office}>MUNICIPALITY OF BUUG{ '\n' }OFFICE OF THE MUNICIPAL ENVIRONMENT AND{ '\n' }NATURAL RESOURCES (MENRO)</Text>

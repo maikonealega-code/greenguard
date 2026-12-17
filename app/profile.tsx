@@ -1,13 +1,20 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as ImagePicker from 'expo-image-picker';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, Alert, Image, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import type { ComponentProps } from 'react';
+import { CITIZEN_ID_TYPES } from '../constants/buugBarangays';
 import { FONTS, FONT_SIZE } from '../constants/typography';
 import { useAppTheme } from '../constants/theme';
 import BubbleBackground from '../components/BubbleBackground';
+import FaceScannerModal from '../components/FaceScannerModal';
 import { useAuthSession } from '../hooks/useAuthSession';
-import { fetchCitizenProfile } from '../utils/userProfile';
+import { checkIsOnline, uploadPhoto } from '../utils/offlineSync';
+import { fetchCitizenProfile, updateCitizenLiveSelfie, updateCitizenValidId } from '../utils/userProfile';
+
+const PROFILE_PHOTO_KEY = 'greenguard_profile_photo_uri';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -15,37 +22,53 @@ export default function ProfileScreen() {
   const { user } = useAuthSession();
   const styles = makeStyles(colors);
   const [profile, setProfile] = useState<import('../utils/userProfile').CitizenProfile | null>(null);
+  const [customAvatarUri, setCustomAvatarUri] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [editingId, setEditingId] = useState(false);
+  const [draftIdType, setDraftIdType] = useState<string>(CITIZEN_ID_TYPES[0]);
+  const [draftIdPhotoUri, setDraftIdPhotoUri] = useState<string | null>(null);
+  const [savingId, setSavingId] = useState(false);
+  const [faceScannerOpen, setFaceScannerOpen] = useState(false);
+  const [savingSelfie, setSavingSelfie] = useState(false);
 
   const uid = user?.uid;
 
-  useEffect(() => {
-    let active = true;
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
 
-    const loadProfile = async () => {
-      if (!uid) {
-        if (active) {
-          setProfile(null);
-          setLoading(false);
+      const loadProfile = async () => {
+        if (!uid) {
+          if (active) {
+            setProfile(null);
+            setCustomAvatarUri(null);
+            setLoading(false);
+          }
+          return;
         }
-        return;
-      }
-      if (active) setLoading(true);
-      try {
-        const data = await fetchCitizenProfile(uid);
-        if (active) setProfile(data);
-      } catch {
-        if (active) setProfile(null);
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
+        if (active) setLoading(true);
+        try {
+          const [data, localAvatar] = await Promise.all([
+            fetchCitizenProfile(uid),
+            AsyncStorage.getItem(`${PROFILE_PHOTO_KEY}:${uid}`).catch(() => null),
+          ]);
+          if (active) {
+            setProfile(data);
+            setCustomAvatarUri(localAvatar || data?.profilePhotoUrl || null);
+          }
+        } catch {
+          if (active) setProfile(null);
+        } finally {
+          if (active) setLoading(false);
+        }
+      };
 
-    void loadProfile();
-    return () => {
-      active = false;
-    };
-  }, [uid]);
+      void loadProfile();
+      return () => {
+        active = false;
+      };
+    }, [uid])
+  );
 
   const formatDate = (dateStr: string) => {
     try {
@@ -70,18 +93,158 @@ export default function ProfileScreen() {
     return labels[gender] || gender;
   };
 
+  const showNotice = (title: string, msg: string) => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.alert(`${title}: ${msg}`);
+    } else {
+      Alert.alert(title, msg);
+    }
+  };
+
+  const openIdEditor = () => {
+    if (!profile) return;
+    setDraftIdType(profile.idType || CITIZEN_ID_TYPES[0]);
+    setDraftIdPhotoUri(profile.idPhotoUrl || null);
+    setEditingId(true);
+  };
+
+  const pickUpdatedIdPhoto = async (fromCamera: boolean) => {
+    try {
+      if (fromCamera) {
+        const perm = await ImagePicker.requestCameraPermissionsAsync();
+        if (!perm.granted) {
+          showNotice('Camera needed', 'Allow camera access to take a photo of your Valid ID.');
+          return;
+        }
+        const result = await ImagePicker.launchCameraAsync({
+          mediaTypes: ['images'],
+          quality: 0.72,
+          allowsEditing: true,
+        });
+        if (!result.canceled && result.assets[0]?.uri) {
+          setDraftIdPhotoUri(result.assets[0].uri);
+        }
+      } else {
+        if (Platform.OS !== 'web') {
+          const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+          if (!perm.granted) {
+            showNotice('Gallery needed', 'Allow photo access to choose your Valid ID.');
+            return;
+          }
+        }
+        const result = await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ['images'],
+          quality: 0.72,
+          allowsEditing: true,
+        });
+        if (!result.canceled && result.assets[0]?.uri) {
+          setDraftIdPhotoUri(result.assets[0].uri);
+        }
+      }
+    } catch {
+      showNotice('Photo error', 'Could not select an ID photo. Please try again.');
+    }
+  };
+
+  const saveUpdatedId = async () => {
+    if (!profile || savingId) return;
+    if (!draftIdPhotoUri) {
+      showNotice('Missing photo', 'Please take or choose a photo of your Valid ID.');
+      return;
+    }
+
+    const online = await checkIsOnline(3500);
+    if (!online) {
+      showNotice('Offline', 'An internet connection is required to update your Valid ID.');
+      return;
+    }
+
+    setSavingId(true);
+    try {
+      const nextUrl = draftIdPhotoUri.startsWith('http')
+        ? draftIdPhotoUri
+        : await uploadPhoto(draftIdPhotoUri);
+      if (!nextUrl) {
+        showNotice('Upload failed', 'Could not upload your Valid ID photo. Please try again.');
+        return;
+      }
+
+      await updateCitizenValidId(profile.uid, draftIdType, nextUrl);
+      setProfile((prev) =>
+        prev
+          ? {
+              ...prev,
+              idType: draftIdType,
+              idPhotoUrl: nextUrl,
+              verificationStatus: 'pending',
+              updatedAt: new Date().toISOString(),
+            }
+          : prev
+      );
+      setEditingId(false);
+      showNotice('Valid ID updated', 'Your Valid ID type and photo have been updated for MENRO review.');
+    } catch {
+      showNotice('Save failed', 'Could not update your Valid ID right now. Please try again.');
+    } finally {
+      setSavingId(false);
+    }
+  };
+
+  const handleUpdatedLiveSelfie = async (res: {
+    uri: string;
+    faceCheckPassed: boolean;
+    faceCheckNote: string;
+  }) => {
+    setFaceScannerOpen(false);
+    if (!profile || savingSelfie) return;
+
+    const online = await checkIsOnline(3500);
+    if (!online) {
+      showNotice('Offline', 'An internet connection is required to update your live selfie.');
+      return;
+    }
+
+    setSavingSelfie(true);
+    try {
+      const nextSelfieUrl = await uploadPhoto(res.uri);
+      if (!nextSelfieUrl) {
+        showNotice('Upload failed', 'Could not upload your live selfie. Please try again.');
+        return;
+      }
+
+      await updateCitizenLiveSelfie(profile.uid, nextSelfieUrl, res.faceCheckPassed, res.faceCheckNote);
+      setProfile((prev) =>
+        prev
+          ? {
+              ...prev,
+              selfiePhotoUrl: nextSelfieUrl,
+              faceCheckPassed: res.faceCheckPassed,
+              faceCheckNote: res.faceCheckNote,
+              verificationStatus: 'pending',
+              updatedAt: new Date().toISOString(),
+            }
+          : prev
+      );
+      showNotice('Live Selfie updated', 'Your live verification selfie has been updated for MENRO review.');
+    } catch {
+      showNotice('Save failed', 'Could not update your live selfie right now. Please try again.');
+    } finally {
+      setSavingSelfie(false);
+    }
+  };
+
   if (loading) {
     return (
       <View style={styles.page}>
         <View style={styles.header}>
-          <TouchableOpacity style={styles.backButton} onPress={() => router.back()} accessibilityLabel="Go back">
+          <TouchableOpacity style={styles.backButton} onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/settings'))} accessibilityLabel="Go back">
             <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Profile</Text>
           <View style={styles.backButton} />
         </View>
         <View style={styles.loadingContainer}>
-          <Text style={styles.loadingText}>Loading your profileâ€¦</Text>
+          <Text style={styles.loadingText}>Loading your profile…</Text>
         </View>
         <BubbleBackground />
       </View>
@@ -92,7 +255,7 @@ export default function ProfileScreen() {
     return (
       <View style={styles.page}>
         <View style={styles.header}>
-          <TouchableOpacity style={styles.backButton} onPress={() => router.back()} accessibilityLabel="Go back">
+          <TouchableOpacity style={styles.backButton} onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/settings'))} accessibilityLabel="Go back">
             <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Profile</Text>
@@ -118,7 +281,7 @@ export default function ProfileScreen() {
   return (
     <View style={styles.page}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()} accessibilityLabel="Go back">
+        <TouchableOpacity style={styles.backButton} onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/settings'))} accessibilityLabel="Go back">
           <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Profile</Text>
@@ -130,8 +293,11 @@ export default function ProfileScreen() {
         <View style={styles.card}>
           <View style={styles.profileHeader}>
             <View style={styles.avatarLarge}>
-              {profile.selfiePhotoUrl ? (
-                <Image source={{ uri: profile.selfiePhotoUrl }} style={styles.avatarImageLarge} />
+              {customAvatarUri || profile.profilePhotoUrl || profile.selfiePhotoUrl ? (
+                <Image
+                  source={{ uri: customAvatarUri || profile.profilePhotoUrl || profile.selfiePhotoUrl }}
+                  style={styles.avatarImageLarge}
+                />
               ) : (
                 <Ionicons name="person" size={36} color={colors.forest} />
               )}
@@ -186,24 +352,105 @@ export default function ProfileScreen() {
         </View>
 
         {/* ID Verification */}
-        <Text style={styles.sectionTitle}>ID Verification</Text>
+        <View style={styles.sectionHeaderRow}>
+          <Text style={styles.sectionTitle}>ID Verification</Text>
+          <TouchableOpacity onPress={editingId ? () => setEditingId(false) : openIdEditor}>
+            <Text style={styles.editActionText}>{editingId ? 'Cancel' : 'Update Valid ID'}</Text>
+          </TouchableOpacity>
+        </View>
         <View style={styles.card}>
-          <ProfileInfoRow icon="card-outline" label="Valid ID Type" value={profile.idType} colors={colors} styles={styles} />
-          <Divider style={styles.divider} styles={styles} />
-          <View style={styles.photoBlock}>
-            <Text style={styles.photoLabel}>Valid ID Photo</Text>
-            {profile.idPhotoUrl ? (
-              <Image source={{ uri: profile.idPhotoUrl }} style={styles.photoImageLarge} resizeMode="contain" />
-            ) : (
-              <View style={styles.photoPlaceholderBox}>
-                <Ionicons name="card-outline" size={28} color={colors.muted} />
-                <Text style={styles.photoPlaceholder}>No ID photo uploaded</Text>
+          {editingId ? (
+            <View style={styles.idEditBox}>
+              <Text style={styles.photoLabel}>Select Valid ID Type</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.idChipScroll}
+              >
+                {CITIZEN_ID_TYPES.map((type) => {
+                  const active = draftIdType === type;
+                  return (
+                    <TouchableOpacity
+                      key={type}
+                      style={[styles.idChip, active && styles.idChipActive]}
+                      onPress={() => setDraftIdType(type)}
+                    >
+                      <Text style={[styles.idChipText, active && styles.idChipTextActive]}>
+                        {type}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+
+              <Text style={[styles.photoLabel, { marginTop: 12 }]}>
+                New Valid ID Photo ({draftIdType})
+              </Text>
+              {draftIdPhotoUri ? (
+                <Image source={{ uri: draftIdPhotoUri }} style={styles.photoImageLarge} resizeMode="contain" />
+              ) : null}
+
+              <View style={styles.idPickerRow}>
+                <TouchableOpacity
+                  style={styles.idSecondaryBtn}
+                  onPress={() => void pickUpdatedIdPhoto(true)}
+                  disabled={savingId}
+                >
+                  <Ionicons name="camera-outline" size={16} color={colors.forest} />
+                  <Text style={styles.idSecondaryBtnText}>Take Photo</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.idSecondaryBtn}
+                  onPress={() => void pickUpdatedIdPhoto(false)}
+                  disabled={savingId}
+                >
+                  <Ionicons name="images-outline" size={16} color={colors.forest} />
+                  <Text style={styles.idSecondaryBtnText}>Gallery</Text>
+                </TouchableOpacity>
               </View>
-            )}
-          </View>
+
+              <TouchableOpacity
+                style={[styles.saveIdBtn, savingId && { opacity: 0.6 }]}
+                onPress={() => void saveUpdatedId()}
+                disabled={savingId}
+              >
+                {savingId ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.saveIdBtnText}>Save Valid ID</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <>
+              <ProfileInfoRow icon="card-outline" label="Valid ID Type" value={profile.idType} colors={colors} styles={styles} />
+              <Divider style={styles.divider} styles={styles} />
+              <View style={styles.photoBlock}>
+                <Text style={styles.photoLabel}>Valid ID Photo</Text>
+                {profile.idPhotoUrl ? (
+                  <Image source={{ uri: profile.idPhotoUrl }} style={styles.photoImageLarge} resizeMode="contain" />
+                ) : (
+                  <View style={styles.photoPlaceholderBox}>
+                    <Ionicons name="card-outline" size={28} color={colors.muted} />
+                    <Text style={styles.photoPlaceholder}>No ID photo uploaded</Text>
+                  </View>
+                )}
+              </View>
+            </>
+          )}
           <Divider style={styles.divider} styles={styles} />
           <View style={styles.photoBlock}>
-            <Text style={styles.photoLabel}>Live Selfie</Text>
+            <View style={styles.selfieHeaderRow}>
+              <Text style={styles.photoLabel}>Live Selfie</Text>
+              <TouchableOpacity
+                onPress={() => setFaceScannerOpen(true)}
+                disabled={savingSelfie}
+              >
+                <Text style={styles.editActionText}>
+                  {savingSelfie ? 'Saving…' : 'Retake Live Selfie'}
+                </Text>
+              </TouchableOpacity>
+            </View>
             {profile.selfiePhotoUrl ? (
               <Image source={{ uri: profile.selfiePhotoUrl }} style={styles.photoImageLarge} resizeMode="cover" />
             ) : (
@@ -228,6 +475,12 @@ export default function ProfileScreen() {
         <Text style={styles.footer}>GreenGuard · Buug MENRO · Zamboanga Sibugay</Text>
       </ScrollView>
       <BubbleBackground />
+      <FaceScannerModal
+        visible={faceScannerOpen}
+        idPhotoUri={profile.idPhotoUrl}
+        onClose={() => setFaceScannerOpen(false)}
+        onVerified={(res) => void handleUpdatedLiveSelfie(res)}
+      />
     </View>
   );
 }
@@ -285,6 +538,20 @@ function makeStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
     emptySubtitle: { color: colors.muted, fontFamily: FONTS.regular, fontSize: FONT_SIZE.sm, textAlign: 'center' },
     completeButton: { marginTop: 8, paddingVertical: 12, paddingHorizontal: 24, backgroundColor: colors.forest, borderRadius: 10 },
     completeButtonText: { color: '#FFFFFF', fontFamily: FONTS.semiBold, fontSize: FONT_SIZE.sm },
+    sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 15, marginBottom: 9, paddingHorizontal: 3 },
+    selfieHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
+    editActionText: { color: colors.forest, fontFamily: FONTS.bold, fontSize: FONT_SIZE.xs },
+    idEditBox: { padding: 14 },
+    idChipScroll: { gap: 8, paddingVertical: 4 },
+    idChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg },
+    idChipActive: { backgroundColor: colors.forest, borderColor: colors.forest },
+    idChipText: { fontSize: FONT_SIZE.xs, fontFamily: FONTS.semiBold, color: colors.textSecondary },
+    idChipTextActive: { color: '#FFFFFF' },
+    idPickerRow: { flexDirection: 'row', gap: 10, marginTop: 12 },
+    idSecondaryBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg },
+    idSecondaryBtnText: { color: colors.forest, fontFamily: FONTS.bold, fontSize: FONT_SIZE.xs },
+    saveIdBtn: { marginTop: 12, backgroundColor: colors.forest, borderRadius: 12, paddingVertical: 12, alignItems: 'center', justifyContent: 'center' },
+    saveIdBtnText: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: FONT_SIZE.sm },
     footer: { textAlign: 'center', color: colors.muted, fontFamily: FONTS.regular, fontSize: FONT_SIZE.xs, marginTop: 18 },
   });
 }
