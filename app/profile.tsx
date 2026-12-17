@@ -17,26 +17,35 @@ export default function ProfileScreen() {
   const [profile, setProfile] = useState<import('../utils/userProfile').CitizenProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    loadProfile();
-  }, [user?.uid]);
+  const uid = user?.uid;
 
-  const loadProfile = async () => {
-    if (!user?.uid) {
-      setProfile(null);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    try {
-      const data = await fetchCitizenProfile(user.uid);
-      setProfile(data);
-    } catch {
-      setProfile(null);
-    } finally {
-      setLoading(false);
-    }
-  };
+  useEffect(() => {
+    let active = true;
+
+    const loadProfile = async () => {
+      if (!uid) {
+        if (active) {
+          setProfile(null);
+          setLoading(false);
+        }
+        return;
+      }
+      if (active) setLoading(true);
+      try {
+        const data = await fetchCitizenProfile(uid);
+        if (active) setProfile(data);
+      } catch {
+        if (active) setProfile(null);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    void loadProfile();
+    return () => {
+      active = false;
+    };
+  }, [uid]);
 
   const formatDate = (dateStr: string) => {
     try {

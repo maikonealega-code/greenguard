@@ -70,6 +70,7 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
       allow update, delete: if false;
     }
+
     match /truckStatuses/{truckId} {
       allow read: if isApprovedMenro();
       allow create, update: if isApprovedMenro()

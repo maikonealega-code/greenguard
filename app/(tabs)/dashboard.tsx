@@ -3,7 +3,7 @@ import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { db } from '../../firebase';
+import { db, subscribeAuthState } from '../../firebase';
 
 import { COLORS } from '../../constants/colors';
 import { FONTS, FONT_SIZE } from '../../constants/typography';
@@ -19,9 +19,48 @@ type WasteCategory =
   | 'Special'
   | 'Recycle';
 
+const WASTE_TYPE_LABELS: Record<WasteCategory, string> = {
+  General: 'General / Bio',
+  Mixed: 'Mixed / Unsegregated',
+  Hazardous: 'Hazardous Waste',
+  Clinical: 'Clinical / Medical',
+  ResidualPotential: 'Residual Potential',
+  ResidualDisposal: 'Residual Disposal',
+  NonBiodegradable: 'Non-Biodegradable',
+  Special: 'Special Waste',
+  Recycle: 'Recycle',
+};
+
+const ORIGIN_LABELS: Record<string, string> = {
+  streets: 'Streets',
+  clinic: 'Clinic (Clinical Waste)',
+  junkyard: 'Junkyard',
+  roads: 'Roads',
+  markets: 'Markets',
+  other: 'Other',
+};
+
+// Official LGU Buug MENRO 10-Year Ecological Solid Waste Management WACS Baseline
+const MENRO_WACS_TOTAL_KG = '14,914.24 kg/day';
+const MENRO_WACS_COMPOSITION = [
+  { label: 'Biodegradable', kg: '7,382.55 kg', pct: 49.5, color: COLORS.mint },
+  { label: 'Recyclable', kg: '4,235.84 kg', pct: 28.4, color: COLORS.cyan },
+  { label: 'Residual (Diversion Potential)', kg: '2,771.07 kg', pct: 18.58, color: '#0EA5E9' },
+  { label: 'Residual (For Disposal)', kg: '298.28 kg', pct: 2.0, color: '#64748B' },
+  { label: 'Special Waste', kg: '228.70 kg', pct: 1.52, color: '#EC4899' },
+] as const;
+
+const MENRO_WACS_SECTORS = [
+  { label: 'Residential', kg: '9,343.06 kg/day', pct: '62.64%' },
+  { label: 'Commercial', kg: '3,353.00 kg/day', pct: '22.48%' },
+  { label: 'Institutional', kg: '1,842.06 kg/day', pct: '12.35%' },
+  { label: 'Industrial', kg: '377.36 kg/day', pct: '2.53%' },
+] as const;
+
 type Report = {
   id: string;
   wasteType: WasteCategory;
+  reporterName?: string | null;
   location?: string;
   status: string;
   deleted?: boolean;
@@ -37,20 +76,38 @@ export default function DashboardScreen() {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    const q = query(collection(db, 'reports'), orderBy('timestamp', 'desc'));
-    const unsubscribe = onSnapshot(
-      q,
-      (snapshot) => {
-        const items: Report[] = snapshot.docs.map((docSnap) => ({
-          id: docSnap.id,
-          ...(docSnap.data() as any),
-        }));
-        setReports(items);
+    let unsubSnapshot: (() => void) | null = null;
+
+    // Wait for auth before querying — an unauthenticated list query is denied
+    // by Firestore rules and would leave the dashboard blank.
+    const unsubAuth = subscribeAuthState((user) => {
+      if (unsubSnapshot) {
+        unsubSnapshot();
+        unsubSnapshot = null;
+      }
+      if (!user) {
+        setReports([]);
         setLoaded(true);
-      },
-      () => setLoaded(true)
-    );
-    return unsubscribe;
+        return;
+      }
+      const q = query(collection(db, 'reports'), orderBy('timestamp', 'desc'));
+      unsubSnapshot = onSnapshot(
+        q,
+        (snapshot) => {
+          const items: Report[] = snapshot.docs.map((docSnap) => ({
+            id: docSnap.id,
+            ...(docSnap.data() as any),
+          }));
+          setReports(items);
+          setLoaded(true);
+        },
+        () => setLoaded(true)
+      );
+    });
+    return () => {
+      unsubSnapshot?.();
+      unsubAuth();
+    };
   }, []);
 
   const active = reports.filter((r) => r.deleted !== true);
@@ -86,6 +143,14 @@ export default function DashboardScreen() {
     }
   }
   const topWasteOrigin = Object.entries(wasteOriginCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || '—';
+
+  const getOriginLabel = (r: Report) => {
+    if (!r.wasteOrigin) return 'Not specified';
+    if (r.wasteOrigin === 'other') {
+      return r.wasteOriginOther ? `Other: ${r.wasteOriginOther}` : 'Other';
+    }
+    return ORIGIN_LABELS[r.wasteOrigin] || r.wasteOrigin;
+  };
 
   const topLocation = (() => {
     const locCounts: Record<string, number> = {};
@@ -523,6 +588,93 @@ export default function DashboardScreen() {
           ))}
         </View>
       </View>
+
+        {/* Official Buug MENRO WACS Baseline (Chapter 4 / Figure 13 / Table 20) */}
+        <Text style={styles.sectionHeader}>Buug MENRO WACS Baseline</Text>
+        <View style={styles.distributionCard}>
+          <View style={styles.wacsBanner}>
+            <View style={styles.wacsBannerTop}>
+              <View style={styles.wacsBadge}>
+                <Ionicons name="document-text-outline" size={14} color={COLORS.forest} />
+                <Text style={styles.wacsBadgeText}>LGU BUUG 10-YEAR ESWM PLAN</Text>
+              </View>
+              <Text style={styles.wacsTotal}>{MENRO_WACS_TOTAL_KG}</Text>
+            </View>
+            <Text style={styles.wacsSub}>
+              Municipal waste generation (~14.91 tons/day) • Eco-Park Disposal: Bag-ong Borbon
+            </Text>
+          </View>
+
+          {MENRO_WACS_COMPOSITION.map((item) => (
+            <View key={item.label} style={styles.distItem}>
+              <View style={styles.distHeader}>
+                <Text style={styles.distName}>{item.label}</Text>
+                <Text style={[styles.distPercent, { color: item.color }]}>
+                  {item.kg} ({item.pct.toFixed(2)}%)
+                </Text>
+              </View>
+              <View style={styles.progressBarTrack}>
+                <View
+                  style={[
+                    styles.progressBarFill,
+                    { width: `${item.pct}%`, backgroundColor: item.color },
+                  ]}
+                />
+              </View>
+            </View>
+          ))}
+
+          <View style={styles.wacsSectorGrid}>
+            {MENRO_WACS_SECTORS.map((sec) => (
+              <View key={sec.label} style={styles.wacsSectorPill}>
+                <Text style={styles.wacsSectorPct}>{sec.pct}</Text>
+                <Text style={styles.wacsSectorName}>{sec.label}</Text>
+                <Text style={styles.wacsSectorKg}>{sec.kg}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+
+      {/* Per-Report Breakdown */}
+      <Text style={styles.sectionHeader}>Reports Breakdown</Text>
+      <View style={styles.distributionCard}>
+        {active.map((r) => {
+          const kilo = typeof r.estimatedKilo === 'number' ? `${r.estimatedKilo} kg` : '—';
+          const reporter = (r.reporterName || 'Anonymous').trim() || 'Anonymous';
+          const wasteLabel = WASTE_TYPE_LABELS[r.wasteType] || r.wasteType || 'Unspecified';
+          return (
+            <View key={r.id} style={styles.reportItem}>
+              <View style={styles.reportTopRow}>
+                <View style={styles.reporterRow}>
+                  <Ionicons name="person-circle-outline" size={16} color={COLORS.textSecondary} />
+                  <Text style={styles.reporterName} numberOfLines={1}>
+                    {reporter}
+                  </Text>
+                </View>
+                <Text style={styles.reportKilo}>{kilo}</Text>
+              </View>
+              <View style={styles.reportDetailRow}>
+                <Ionicons name="trash-outline" size={13} color={COLORS.textSecondary} />
+                <Text style={styles.reportDetailText} numberOfLines={1}>
+                  {wasteLabel}
+                </Text>
+              </View>
+              <View style={styles.reportDetailRow}>
+                <Ionicons name="location-outline" size={13} color={COLORS.textSecondary} />
+                <Text style={styles.reportDetailText} numberOfLines={1}>
+                  {r.location || 'No location'}
+                </Text>
+              </View>
+              <View style={styles.reportDetailRow}>
+                <Ionicons name="navigate-outline" size={13} color={COLORS.textSecondary} />
+                <Text style={styles.reportDetailText} numberOfLines={1}>
+                  Origin: {getOriginLabel(r)}
+                </Text>
+              </View>
+            </View>
+          );
+        })}
+      </View>
       </ScrollView>
     </View>
   );
@@ -826,5 +978,111 @@ const styles = StyleSheet.create({
   progressBarFill: {
     height: '100%',
     borderRadius: 4,
+  },
+  reportItem: {
+    gap: 5,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  reportTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  reporterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    flex: 1,
+    marginRight: 8,
+  },
+  reporterName: {
+    fontSize: FONT_SIZE.sm,
+    fontFamily: FONTS.extraBold,
+    color: COLORS.text,
+    flex: 1,
+  },
+  reportKilo: {
+    fontSize: FONT_SIZE.sm,
+    fontFamily: FONTS.bold,
+    color: COLORS.forest,
+  },
+  reportDetailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingLeft: 21,
+  },
+  reportDetailText: {
+    fontSize: FONT_SIZE.xs,
+    fontFamily: FONTS.regular,
+    color: COLORS.textSecondary,
+    flex: 1,
+  },
+  wacsBanner: {
+    backgroundColor: COLORS.forestSoft,
+    borderRadius: 14,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: COLORS.forestBorder,
+    gap: 4,
+  },
+  wacsBannerTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  wacsBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  wacsBadgeText: {
+    fontSize: 10,
+    fontFamily: FONTS.extraBold,
+    color: COLORS.forest,
+    letterSpacing: 0.6,
+  },
+  wacsTotal: {
+    fontSize: FONT_SIZE.sm,
+    fontFamily: FONTS.extraBold,
+    color: COLORS.forest,
+  },
+  wacsSub: {
+    fontSize: FONT_SIZE.xs,
+    fontFamily: FONTS.medium,
+    color: COLORS.textSecondary,
+  },
+  wacsSectorGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 4,
+  },
+  wacsSectorPill: {
+    width: '48%',
+    backgroundColor: COLORS.surfaceMuted,
+    borderRadius: 12,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  wacsSectorPct: {
+    fontSize: FONT_SIZE.base,
+    fontFamily: FONTS.extraBold,
+    color: COLORS.forest,
+  },
+  wacsSectorName: {
+    fontSize: FONT_SIZE.xs,
+    fontFamily: FONTS.bold,
+    color: COLORS.text,
+  },
+  wacsSectorKg: {
+    fontSize: 11,
+    fontFamily: FONTS.regular,
+    color: COLORS.textSecondary,
   },
 });

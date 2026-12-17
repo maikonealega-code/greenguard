@@ -48,7 +48,6 @@ import {
 } from '../utils/userProfile';
 import {
   clearCitizenSignupDraft,
-  CitizenSignupDraft,
   loadCitizenSignupDraft,
   saveCitizenSignupDraft,
 } from '../utils/signupDraft';

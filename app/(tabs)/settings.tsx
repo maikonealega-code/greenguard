@@ -29,10 +29,13 @@ export default function SettingsScreen() {
 
   useEffect(() => {
     let active = true;
-    setProfilePhoto(null);
-    if (!user?.uid) return () => { active = false; };
 
     const loadPhoto = async () => {
+      if (!user?.uid) {
+        if (active) setProfilePhoto(null);
+        return;
+      }
+      if (active) setProfilePhoto(null);
       try {
         const key = `${PROFILE_PHOTO_KEY}:${user.uid}`;
         let storedPhoto = await AsyncStorage.getItem(key);

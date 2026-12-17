@@ -5,7 +5,6 @@ import {
   Poppins_700Bold,
   Poppins_800ExtraBold,
 } from '@expo-google-fonts/poppins';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFonts } from 'expo-font';
 import {
   Stack,
@@ -15,7 +14,7 @@ import {
 } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
   isSessionIntroDone,
@@ -24,8 +23,6 @@ import {
 import { COLORS } from '../constants/colors';
 import { ThemeProvider } from '../constants/theme';
 import { useAuthSession } from '../hooks/useAuthSession';
-import { signOutCitizen, waitForAuthInit } from '../firebase';
-import { fetchCitizenProfile, isCitizenProfileComplete } from '../utils/userProfile';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -40,8 +37,6 @@ function RootLayout() {
 
   const router = useRouter();
   const segments = useSegments();
-  const segmentsRef = useRef(segments);
-  segmentsRef.current = segments;
   const rootNavState = useRootNavigationState();
   const { user, ready: authReady, gateReady, signInRequired } = useAuthSession();
   const [tutorialReady, setTutorialReady] = useState(false);
